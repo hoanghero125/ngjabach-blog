@@ -69,7 +69,7 @@ export default function MediaAdmin() {
   if (status !== 'authenticated') return null;
 
   return (
-    <div className="mx-auto w-full max-w-[1200px] px-6 pb-16 pt-8">
+    <div className="mx-auto w-full max-w-[1280px] px-6 pb-16 pt-8">
       <Head>
         <title>Media · Admin</title>
       </Head>

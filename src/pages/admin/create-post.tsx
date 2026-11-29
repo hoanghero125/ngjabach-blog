@@ -188,7 +188,7 @@ export default function CreatePost() {
 
   return (
     <div className="bg-bg p-4">
-      <div className="mx-auto w-full max-w-[1200px] px-2 pt-4">
+      <div className="mx-auto w-full max-w-[1280px] px-2 pt-4">
         <div className="flex justify-between items-center mb-4">
           <Link
             href="/admin"

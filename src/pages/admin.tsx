@@ -263,7 +263,7 @@ export default function Admin() {
   return (
     <DndProvider backend={HTML5Backend}>
       <div className="bg-bg flex flex-col">
-        <div className="mx-auto w-full max-w-[1200px] px-6 pt-8 pb-12 flex-grow">
+        <div className="mx-auto w-full max-w-[1280px] px-6 pt-8 pb-12 flex-grow">
           <div>
             <h1 className="soft mb-4 font-display text-[34px] font-semibold text-ink">Admin</h1>
             <AdminNav />

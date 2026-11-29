@@ -90,17 +90,18 @@ npm start        # serve the production build
   - The forms and the server-side checks are both generated from `src/lib/site/schema.ts`. To add a field, add it there.
   - `src/lib/site/defaults.ts` is the built-in content. It is shown for sections never saved in the admin, or if the database is unreachable. The admin form starts from it, so saving a section once copies it into the database.
   - **Placeholders:** write `[placeholder]` or `[placeholder: what is missing]` for a fact you will fill in later. The public site never shows it: the fragment is removed, and an entry whose title is only a placeholder is left out. The admin flags each one in amber and counts them per section.
-  - **Award tiers:** each award can be gold, diamond or silver (or none), shown only as a colour wash on its card, like a keypage's rarity: no icons, no legend. Gold and diamond awards in University & research also appear as Home highlights. Criteria: gold = first place at national or international level; diamond = national stage (second place, national final, olympiad prize, national scholarship); silver = university, city or regional prize, or a top-10 place.
+  - **Honors:** plain, like Education: no boxes, no colours, nothing dropped. Each award's **Show on the CV** is Selected (listed first, with its one-sentence brief; keep five to eight), Listed (one line in its group) or More (one line, behind "Show more"). VLSP shared tasks are research, filed under Projects (category Research), not Honors.
   - **Item format, everywhere:** a title; then the organisation, event or authors; then a brief of two or three lines. Publications: your name in bold, co-first authors marked `*` (a "Co-first authors" footnote appears), then venue and brief. Papers under review: "Paper #1", no title or venue until accepted.
   - **English and Vietnamese:** every text field has a Vietnamese twin, side by side in the admin. `/` is English (the default), `/vi/...` Vietnamese, switched in the navbar. An empty Vietnamese field shows the English one. Interface labels live in `src/lib/i18n.ts`.
-  - **Home:** the status line (Profile → Status line) sits above your name; Recent updates shows the latest five, with "Show all" for the rest.
+  - **Home:** the status line (Profile → Status line) sits above your name; Selected publications come next, then Recent updates (the latest five, with "Show all" for the rest).
 - **Images and PDFs**: **Admin → Media** (or "Insert image / file" in the post editor). Files are stored in MongoDB, max 4 MB each; big photos are shrunk in the browser first.
 - **Drafts**: new posts start as drafts. Only the logged-in admin can see or preview them until you press Publish.
 - **Blog categories:** `src/lib/categories.ts` (keep the slugs in sync with `src/lib/validate.js`).
 - **Colours:** the dark (default) and light themes are CSS variables at the top of `src/styles/globals.css`. Use the token classes (`bg-bg`, `text-ink`, `border-line`, `bg-accent`, …) instead of raw colours so both themes stay in sync.
 - **Photo:** `public/img/ngjabach.jpg`, or upload one in Admin → Media and pick it in Profile → Photo.
-- **Mascot (Roland):** `public/img/roland/` (including the cursor images) and the icons in `public/` (`favicon.ico`, `icon-32.png`, `icon-192.png`, `apple-touch-icon.png`), all cut from one source image by `scripts/make-mascot.py`. Used in the navbar logo, the 404 page and as the site's cursor (`src/styles/globals.css`).
-- **Blog:** `/blog` and the posts still work but are not in the menu. Link a post from Recent updates or a project instead.
+- **Mascot (Roland):** `public/img/roland/` (including the cursor images) and the icons in `public/` (`favicon.ico`, `icon-32.png`, `icon-192.png`, `apple-touch-icon.png`), all cut from one source image by `scripts/make-mascot.py`. Used in the navbar logo, the 404 page and in the cursor: a small gold arrow (its tip is the click point) with Roland's head beside it (`src/styles/globals.css`).
+- **Page frame:** two gilded strips beside the page on screens 1420 px and wider, and a gold ripple on click: `src/components/Frame.tsx`, colours `--strip-*` in `globals.css`.
+- **Blog:** `/blog` and the posts still work but are not in the menu. Link a post from Recent updates or a project instead. Both are rendered on the server (text, title and description in the HTML) and refreshed right after every post change; drafts still preview only for the logged-in admin.
 
 ## Making Changes
 

@@ -62,14 +62,14 @@ export const LINK_ICONS = ['mail', 'github', 'linkedin', 'facebook', 'scholar', 
 export const PROJECT_CATEGORIES = ['Research', 'Competitions', 'Tools & apps'] as const;
 export const PROJECT_STATUSES = ['In progress', 'Under review', 'Accepted', 'Published', 'Shipped'] as const;
 
-/** Award tiers, highest first: a gold, diamond or silver colour wash; empty = no tier. */
-export const AWARD_TIERS = ['gold', 'diamond', 'silver'] as const;
-export const AWARD_TIER_LABELS: Record<(typeof AWARD_TIERS)[number], string> = {
-  gold: 'Gold: first place, national or international',
-  diamond: 'Diamond: national stage (second place, national final, olympiad prize)',
-  silver: 'Silver: university, city or regional prize, or a top-10 place',
-};
 export const AWARD_GROUPS = ['University & research', 'Informatics olympiads', 'Mathematics competitions', 'Scholarships'] as const;
+/** How an award shows on the CV: first with its brief, one line in its group, or behind "Show more". */
+export const AWARD_SHOW = ['selected', 'listed', 'more'] as const;
+export const AWARD_SHOW_LABELS: Record<(typeof AWARD_SHOW)[number], string> = {
+  selected: 'Selected: listed first, with its brief',
+  listed: 'Listed: one line in its group',
+  more: 'More: one line, behind "Show more"',
+};
 
 const BRIEF_HELP = 'Two or three lines at most: what it is and why it matters. Shown under the item everywhere.';
 
@@ -105,15 +105,16 @@ const awardFields: Field[] = [
   { key: 'detail', label: 'Event', type: 'text', max: 220, translate: true, help: 'e.g. VLSP 2026 shared task, Ho Chi Minh City' },
   { key: 'year', label: 'Date', type: 'text', max: 40, translate: true, help: 'Shown as written, e.g. Nov 2026 or 2021–2022' },
   {
-    key: 'tier',
-    label: 'Tier',
+    key: 'show',
+    label: 'Show on the CV',
     type: 'select',
-    options: AWARD_TIERS,
-    optionLabels: AWARD_TIER_LABELS,
-    help: 'A colour wash only, like a keypage rarity: gold, diamond or silver. Gold and diamond also appear as Home highlights.',
+    options: AWARD_SHOW,
+    optionLabels: AWARD_SHOW_LABELS,
+    default: 'listed',
+    help: 'Selected: the strongest five to eight. More: the least important, still one click away. Empty counts as Listed.',
   },
   { key: 'group', label: 'Group', type: 'select', options: AWARD_GROUPS, default: 'University & research', help: 'Empty counts as University & research.' },
-  { key: 'note', label: 'Brief', type: 'textarea', max: 420, translate: true, help: BRIEF_HELP },
+  { key: 'note', label: 'Brief', type: 'textarea', max: 420, translate: true, help: 'One sentence: the scale or rank that makes it count. Shown for selected awards.' },
 ];
 
 export const SECTIONS: Section[] = [
@@ -210,7 +211,7 @@ export const SECTIONS: Section[] = [
   {
     key: 'awards',
     label: 'Honors & awards',
-    description: 'CV page, by group, each with a brief. The tier is a colour wash only (no icons). Gold and diamond in University & research also appear as Home highlights.',
+    description: 'CV page: the selected awards first, each with its brief; then the others by group, one line each; the ones marked More sit behind "Show more". Nothing is ever dropped.',
     kind: 'list',
     page: '/cv',
     maxItems: 80,
@@ -343,9 +344,9 @@ export interface RowEntry {
   note: string;
   noteVi?: string;
 }
-export type AwardTier = (typeof AWARD_TIERS)[number];
 export interface Award extends RowEntry {
-  tier: AwardTier | '';
+  /** Optional: sections saved before v3 do not have it (counts as 'listed'). */
+  show?: (typeof AWARD_SHOW)[number] | '';
   group: (typeof AWARD_GROUPS)[number] | '';
 }
 export interface SkillGroup { group: string; groupVi?: string; items: string[]; itemsVi?: string[] }

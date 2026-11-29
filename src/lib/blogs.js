@@ -24,4 +24,22 @@ async function writeOrder(idsTopFirst) {
   );
 }
 
-module.exports = { generateUniqueSlug, writeOrder };
+// Rebuild the blog list and the post pages right after a change (they are static pages,
+// otherwise refreshed every 5 minutes). Every published post is refreshed, because a change
+// can move the "previous / next" links of its neighbours; `slugs` adds pages that just
+// stopped existing or being public (an old slug, a deleted post), so they turn into 404s.
+// A page that is now a 404 makes res.revalidate reject; that is expected, so failures are
+// only counted. Returns true when every page refreshed.
+async function refreshPostPages(res, slugs = []) {
+  const posts = await Blog.find({ published: { $ne: false } }).select('slug');
+  const paths = new Set(['/blog', '/vi/blog']);
+  for (const slug of [...slugs, ...posts.map((b) => b.slug)]) {
+    if (!slug) continue;
+    paths.add(`/post/${slug}`);
+    paths.add(`/vi/post/${slug}`);
+  }
+  const results = await Promise.allSettled([...paths].map((p) => res.revalidate(p)));
+  return results.every((r) => r.status === 'fulfilled');
+}
+
+module.exports = { generateUniqueSlug, writeOrder, refreshPostPages };

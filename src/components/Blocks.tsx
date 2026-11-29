@@ -9,7 +9,7 @@ import type { Locale } from '@/lib/site/localize';
 /** Page container: sidebar + content on wide screens, stacked on phones. */
 export function SidebarLayout({ sidebar, children }: { sidebar: ReactNode; children: ReactNode }) {
   return (
-    <div className="relative mx-auto grid max-w-[1200px] gap-10 px-6 pb-16 pt-10 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-12">
+    <div className="relative mx-auto grid w-full max-w-[1280px] gap-10 px-6 pb-16 pt-10 lg:grid-cols-[272px_minmax(0,1fr)] lg:gap-14">
       {sidebar}
       <div className="flex min-w-0 flex-col gap-10">{children}</div>
     </div>
@@ -39,18 +39,6 @@ export function TextLink({ href, children }: { href: string; children: ReactNode
     <Link href={href} className="text-sm font-semibold text-accent-ink hover:underline">
       {children}
     </Link>
-  );
-}
-
-/** Gold light motes behind the page (hidden in light mode). */
-export function Motes() {
-  return (
-    <div aria-hidden="true" className="motes pointer-events-none absolute inset-0 overflow-hidden">
-      <span className="absolute left-[4%] top-[110px] h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_18px_6px_rgba(226,180,76,0.3)]" />
-      <span className="absolute right-[6%] top-[260px] h-[7px] w-[7px] rounded-full bg-accent shadow-[0_0_20px_7px_rgba(226,180,76,0.28)]" />
-      <span className="absolute left-[46%] top-[760px] h-1 w-1 rounded-full bg-accent shadow-[0_0_14px_5px_rgba(226,180,76,0.25)]" />
-      <span className="absolute right-[12%] top-[1180px] h-[5px] w-[5px] rounded-full bg-accent shadow-[0_0_16px_6px_rgba(226,180,76,0.25)]" />
-    </div>
   );
 }
 
@@ -170,15 +158,16 @@ function PublicationLinks({ pub, dense }: { pub: Publication; dense: boolean }) 
 }
 
 /** A publication: `card` on Home and Research, `dense` on the CV. */
-export function PublicationItem({ pub, dense = false }: { pub: Publication; dense?: boolean }) {
+/** `showStatus={false}` where a heading already says the status (Research, "Under review"). */
+export function PublicationItem({ pub, dense = false, showStatus = true }: { pub: Publication; dense?: boolean; showStatus?: boolean }) {
   const t = useT();
   const coFirst = pub.authors.some((a) => CO_FIRST.test(a));
   const Wrapper = dense ? 'div' : 'article';
   return (
     <Wrapper className={dense ? 'flex flex-col gap-1' : 'flex flex-col gap-1.5 rounded-[20px] border border-line bg-surface p-4'}>
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+      <div className="flex items-start justify-between gap-x-3 gap-y-1.5 max-sm:flex-col-reverse">
         <h3 className={`m-0 min-w-0 flex-1 font-bold leading-snug ${dense ? 'text-[14.5px] font-semibold' : 'text-[17px]'}`}>{pub.title}</h3>
-        {pub.status && <StatusPill status={pub.status} />}
+        {showStatus && pub.status && <StatusPill status={pub.status} />}
       </div>
       {pub.authors.length > 0 && (
         <p className={`m-0 leading-relaxed text-muted ${dense ? 'text-[13px]' : 'text-sm'}`}>
@@ -188,14 +177,14 @@ export function PublicationItem({ pub, dense = false }: { pub: Publication; dens
       {(pub.venue || coFirst) && (
         <p className={`m-0 flex flex-wrap items-baseline gap-x-3 ${dense ? 'text-[12.5px]' : 'text-[13.5px]'}`}>
           {pub.venue && (
-            <em className="text-accent-ink">
+            <em className="text-muted">
               {pub.venue}, {pub.year}
             </em>
           )}
           {coFirst && <span className="text-faint">* {t('pub.coFirst')}</span>}
         </p>
       )}
-      {pub.summary && <p className={`m-0 leading-relaxed text-faint ${dense ? 'text-[12.5px]' : 'text-[13.5px]'}`}>{pub.summary}</p>}
+      {pub.summary && <p className={`m-0 leading-relaxed text-faint ${dense ? 'text-[13px]' : 'text-[13.5px]'}`}>{pub.summary}</p>}
       <PublicationLinks pub={pub} dense={dense} />
     </Wrapper>
   );
@@ -225,15 +214,26 @@ export function StatusPill({ status }: { status: string }) {
  * One CV entry, the same shape everywhere: title and date on the first line,
  * the organisation (and place) under it, then the brief.
  */
-export function Entry({ title, date, org, brief }: { title: string; date?: string; org?: string; brief?: string }) {
+/** Keep a year range such as 2021–2022 on one line. */
+export const keepRanges = (s: string) => s.replace(/(\d)–(\d)/g, '$1\u2060–\u2060$2');
+
+/**
+ * One CV item: title and date, organisation, brief.
+ * `flow`: the list flows into columns, so every item keeps the same top padding and rule.
+ * `compact`: the organisation follows the title on the same line (for the shorter sections).
+ */
+export function Entry({ title, date, org, brief, flow = false, compact = false }: { title: string; date?: string; org?: string; brief?: string; flow?: boolean; compact?: boolean }) {
   return (
-    <li className="border-b border-dashed border-line py-2.5 first:pt-1 last:border-b-0">
+    <li className={`break-inside-avoid border-b border-dashed border-line ${compact ? 'py-2' : 'py-2.5'} ${flow ? '' : 'first:pt-1 last:border-b-0'}`}>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="m-0 text-[14.5px] font-semibold leading-snug text-ink">{title}</p>
-        {date && <span className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-accent-ink">{date}</span>}
+        <p className="m-0 min-w-0 text-[14.5px] leading-snug">
+          <span className="font-semibold text-ink">{keepRanges(title)}</span>
+          {compact && org && <span className="text-[13.5px] text-muted">, {org}</span>}
+        </p>
+        {date && <span className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-muted">{date}</span>}
       </div>
-      {org && <p className="m-0 mt-0.5 text-[13px] leading-snug text-muted">{org}</p>}
-      {brief && <p className="m-0 mt-1 text-[12.5px] leading-relaxed text-faint">{brief}</p>}
+      {!compact && org && <p className="m-0 mt-0.5 text-[13px] leading-snug text-muted">{org}</p>}
+      {brief && <p className="m-0 mt-1 text-[13px] leading-relaxed text-faint">{brief}</p>}
     </li>
   );
 }

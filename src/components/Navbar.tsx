@@ -76,7 +76,7 @@ export default function Navbar() {
 
   return (
     <header className="relative z-10 border-b border-line bg-nav">
-      <nav aria-label={t('nav.main')} className="mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-6 py-2.5">
+      <nav aria-label={t('nav.main')} className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-6 py-2.5">
         <Link href="/" className="group flex items-center gap-2 font-logo text-[30px] leading-none text-accent-ink">
           <Mascot size={38} className="-my-1 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none" />
           NgJaBach
@@ -127,7 +127,7 @@ export default function Navbar() {
 
       {mobileOpen && (
         <div className="border-t border-line px-6 pb-4 pt-2 md:hidden">
-          <div className="mx-auto flex max-w-[1200px] flex-col gap-1">
+          <div className="mx-auto flex max-w-[1280px] flex-col gap-1">
             {LINKS.map(({ href, label }) => {
               const active = isActive(router.pathname, href);
               return (

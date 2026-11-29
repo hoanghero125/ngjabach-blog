@@ -1,6 +1,5 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { Motes } from '@/components/Blocks';
 import Mascot from '@/components/Mascot';
 import { useT } from '@/lib/i18n';
 
@@ -11,7 +10,6 @@ export default function NotFound() {
       <Head>
         <title>{t('nf.title')}</title>
       </Head>
-      <Motes />
       <div className="relative flex flex-grow items-center justify-center px-6 py-20">
         <div className="flex max-w-xl flex-col items-center gap-4 text-center">
           <Mascot size={150} className="-rotate-3" />

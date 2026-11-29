@@ -12,9 +12,11 @@ interface Props {
   showLinks?: boolean;
   /** On the CV page itself, only offer the PDF download (if any). */
   onCvPage?: boolean;
+  /** Home shows the name as its page title on wide screens; the card then skips it there. */
+  nameInTitle?: boolean;
 }
 
-export default function ProfileSidebar({ children, showLinks = true, onCvPage = false }: Props) {
+export default function ProfileSidebar({ children, showLinks = true, onCvPage = false, nameInTitle = false }: Props) {
   const { profile } = useSite();
   const t = useT();
   return (
@@ -27,15 +29,20 @@ export default function ProfileSidebar({ children, showLinks = true, onCvPage = 
           className="h-24 w-24 shrink-0 rounded-[22px] border-2 border-accent object-cover shadow-glow lg:h-[168px] lg:w-[168px] lg:rounded-[28px]"
         />
         <div>
-          <p className="mb-1.5 font-logo text-[28px] leading-tight lg:text-[30px]">{profile.name}</p>
-          <p className="text-sm leading-relaxed text-muted">
-            {profile.roles.map((role) => (
-              <span key={role} className="block">
-                {role}
-              </span>
-            ))}
-            <span className="block">{profile.location}</span>
-          </p>
+          <p className={`soft mb-1.5 font-display text-[25px] font-semibold leading-tight lg:text-[27px] ${nameInTitle ? 'lg:hidden' : ''}`}>{profile.name}</p>
+          <ul className="m-0 flex flex-col gap-1.5 text-sm leading-snug">
+            {profile.roles.map((role) => {
+              // "AI Research Assistant, Business AI Lab, NEU": the role, then where.
+              const cut = role.indexOf(', ');
+              return (
+                <li key={role}>
+                  <span className="block text-ink">{cut > 0 ? role.slice(0, cut) : role}</span>
+                  {cut > 0 && <span className="block text-muted">{role.slice(cut + 2)}</span>}
+                </li>
+              );
+            })}
+            {profile.location && <li className="text-muted">{profile.location}</li>}
+          </ul>
         </div>
       </div>
 

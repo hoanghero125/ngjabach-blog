@@ -1,16 +1,20 @@
 import Head from 'next/head';
+import type { GetStaticProps } from 'next';
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
-import { Motes, PageTitle, PostRow } from '@/components/Blocks';
+import { PageTitle, PostRow } from '@/components/Blocks';
 import { useSite } from '@/context/SiteContext';
 import { CATEGORIES } from '@/lib/categories';
-import { usePosts } from '@/lib/usePosts';
+import { toSummary, usePosts, type PostWithTags } from '@/lib/usePosts';
+import { loadPublishedPosts } from '@/lib/posts';
+import { loadSiteForPage } from '@/lib/site/load';
+import { toLocale } from '@/lib/site/localize';
 import { useT } from '@/lib/i18n';
 
-export default function BlogPage() {
+export default function BlogPage({ initialPosts }: { initialPosts?: PostWithTags[] | null }) {
   const t = useT();
   const { profile } = useSite();
-  const { posts, status } = usePosts();
+  const { posts, status } = usePosts(initialPosts);
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<string>('all');
 
@@ -53,8 +57,7 @@ export default function BlogPage() {
       <Head>
         <title>{`${t('blog.title')} · ${profile.name}`}</title>
       </Head>
-      <Motes />
-      <div className="relative mx-auto grid w-full max-w-[1200px] gap-10 px-6 pb-16 pt-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12">
+      <div className="relative mx-auto grid w-full max-w-[1280px] gap-10 px-6 pb-16 pt-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12">
         <aside aria-label={t('blog.filter')} className="flex flex-col gap-5 lg:sticky lg:top-6 lg:self-start">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="post-search" className="text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">
@@ -114,3 +117,13 @@ export default function BlogPage() {
     </>
   );
 }
+
+// Rendered on the server, so the list is in the HTML; refreshed after every post change
+// (lib/blogs.js) and at least every 5 minutes.
+export const getStaticProps: GetStaticProps = async ({ locale }) => {
+  const posts = await loadPublishedPosts();
+  return {
+    props: { site: await loadSiteForPage(toLocale(locale)), initialPosts: posts ? posts.map(toSummary) : null },
+    revalidate: 300,
+  };
+};

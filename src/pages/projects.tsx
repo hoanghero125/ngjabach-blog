@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Motes, PageTitle, StatusPill } from '@/components/Blocks';
+import { PageTitle, StatusPill } from '@/components/Blocks';
 import type { GetStaticProps } from 'next';
 import { useSite } from '@/context/SiteContext';
 import { loadSiteForPage } from '@/lib/site/load';
@@ -22,8 +22,7 @@ export default function Projects() {
       <Head>
         <title>{`${t('projects.title')} · ${profile.name}`}</title>
       </Head>
-      <Motes />
-      <div className="relative mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-6 pb-16 pt-10">
+      <div className="relative mx-auto flex w-full max-w-[1280px] flex-col gap-6 px-6 pb-16 pt-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex max-w-[640px] flex-col gap-2">
             <PageTitle>{t('projects.title')}</PageTitle>
@@ -49,7 +48,7 @@ export default function Projects() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((project, i) => (
             <article key={`${project.name}|${i}`} className="flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-5">
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex h-6 items-center justify-between gap-3">
                 <p className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">
                   {t.value(project.category)}
                   {project.year && <span className="font-semibold text-faint"> · {project.year}</span>}

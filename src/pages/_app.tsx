@@ -3,6 +3,7 @@ import Head from 'next/head';
 import { useRouter } from 'next/router';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import { ClickRipple, GoldStrips } from '@/components/Frame';
 import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { SiteProvider } from '@/context/SiteContext';
@@ -31,6 +32,8 @@ export default function MyApp({ Component, pageProps }: AppProps) {
           {known && <link rel="alternate" hrefLang="x-default" href={`${SITE}${path || '/'}`} />}
         </Head>
         <div className="flex min-h-screen flex-col bg-bg text-ink">
+          {!router.pathname.startsWith('/admin') && <GoldStrips />}
+          <ClickRipple />
           <Navbar />
           <main className="relative flex flex-grow flex-col">
             <Component {...pageProps} />

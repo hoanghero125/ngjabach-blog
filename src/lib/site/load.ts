@@ -52,5 +52,5 @@ export async function loadSiteForPage(locale: Locale = 'en'): Promise<SiteConten
 }
 
 /** Pages that show site content, refreshed right after an admin save (English and /vi). */
-const BASE_PAGES = ['/', '/research', '/projects', '/cv'];
+const BASE_PAGES = ['/', '/research', '/projects', '/cv', '/blog'];
 export const SITE_PAGES = [...BASE_PAGES, ...BASE_PAGES.map((p) => (p === '/' ? '/vi' : `/vi${p}`))];

@@ -2,7 +2,7 @@ const dbConnect = require('../../../lib/db');
 const Blog = require('../../../lib/models/Blog');
 const { requireAuth } = require('../../../lib/auth');
 const { isObjectId } = require('../../../lib/validate');
-const { writeOrder } = require('../../../lib/blogs');
+const { writeOrder, refreshPostPages } = require('../../../lib/blogs');
 
 // PUT { ids: [...] } — the complete list of post ids, top of the page first.
 // Saving the whole order in one request replaces the old pairwise swap
@@ -26,6 +26,7 @@ async function reorder(req, res) {
       return res.status(409).json({ message: 'The post list changed. Reload and try again.' });
     }
     await writeOrder(ids);
+    await refreshPostPages(res).catch((err) => console.warn('Post page refresh failed:', err));
     return res.status(200).json({ message: 'Order saved' });
   } catch (err) {
     console.error('Reorder error:', err);

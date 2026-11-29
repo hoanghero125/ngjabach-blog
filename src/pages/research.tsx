@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import ProfileSidebar from '@/components/ProfileSidebar';
-import { Motes, PageTitle, PublicationItem, SectionHeading, SidebarLayout } from '@/components/Blocks';
+import { PageTitle, PublicationItem, SectionHeading, SidebarLayout } from '@/components/Blocks';
 import { useT } from '@/lib/i18n';
 import { toLocale } from '@/lib/site/localize';
 import type { GetStaticProps } from 'next';
@@ -27,9 +27,9 @@ export default function Research() {
       <Head>
         <title>{`${t('research.title')} · ${profile.name}`}</title>
       </Head>
-      <Motes />
       <SidebarLayout
         sidebar={
+          <div className="hidden lg:block">
           <ProfileSidebar showLinks={false}>
             <nav aria-label={t('research.onThisPage')} className="flex flex-col border-l-2 border-line pl-3 text-sm">
               {sections.map((s) => (
@@ -39,13 +39,14 @@ export default function Research() {
               ))}
             </nav>
           </ProfileSidebar>
+          </div>
         }
       >
         <section id="interests" aria-labelledby="r-h" className="flex flex-col gap-3">
           <PageTitle>
             <span id="r-h">{t('research.title')}</span>
           </PageTitle>
-          <p className="m-0 max-w-[720px] text-[17px] leading-relaxed text-muted">{profile.researchStatement}</p>
+          <p className="m-0 max-w-[760px] text-[17px] leading-relaxed text-muted">{profile.researchStatement}</p>
           <ul aria-label={t('research.interests')} className="flex flex-wrap gap-2 pt-1">
             {profile.interests.map((interest) => (
               <li key={interest} className="rounded-full bg-chip px-3 py-1.5 text-[13px] font-semibold">
@@ -60,7 +61,7 @@ export default function Research() {
             <SectionHeading id="p-h">{t('research.publications')}</SectionHeading>
             {years.map((year) => (
               <div key={year}>
-                <h3 className="mb-2.5 mt-5 text-[13px] font-bold uppercase tracking-[0.16em] text-accent-ink">{year}</h3>
+                <h3 className="mb-2.5 mt-5 text-[13px] font-bold uppercase tracking-[0.16em] text-faint">{year}</h3>
                 <div className="flex flex-col gap-3">
                   {published.filter((p) => p.year === year).map((pub, i) => (
                     <PublicationItem key={`${pub.title}|${i}`} pub={pub} />
@@ -70,13 +71,16 @@ export default function Research() {
             ))}
             {pending.length > 0 && (
               <div>
-                <h3 className="mb-2.5 mt-6 text-[13px] font-bold uppercase tracking-[0.16em] text-accent-ink">{t('research.underReview')}</h3>
+                <h3 className="mb-2.5 mt-6 text-[13px] font-bold uppercase tracking-[0.16em] text-faint">{t('research.underReview')}</h3>
                 <p className="-mt-1 mb-2.5 text-[13px] text-faint">{t('pub.withheld')}</p>
-                <div className="flex flex-col gap-3">
+                {/* Masked papers have little to show: a plain list, not cards, and no status pill under this heading. */}
+                <ol className="flex flex-col">
                   {pending.map((pub, i) => (
-                    <PublicationItem key={`${pub.title}|${i}`} pub={pub} />
+                    <li key={`${pub.title}|${i}`} className="border-b border-dashed border-line py-2.5 first:pt-1 last:border-b-0">
+                      <PublicationItem pub={pub} dense showStatus={false} />
+                    </li>
                   ))}
-                </div>
+                </ol>
               </div>
             )}
           </section>

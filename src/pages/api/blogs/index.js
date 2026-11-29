@@ -2,7 +2,7 @@ const dbConnect = require('../../../lib/db');
 const Blog = require('../../../lib/models/Blog');
 const { requireAuth, getSessionUser } = require('../../../lib/auth');
 const { validateBlogInput } = require('../../../lib/validate');
-const { generateUniqueSlug } = require('../../../lib/blogs');
+const { generateUniqueSlug, refreshPostPages } = require('../../../lib/blogs');
 
 // GET /api/blogs          -> published posts (public)
 // GET /api/blogs?all=1    -> every post including drafts (admin only)
@@ -37,6 +37,7 @@ async function createBlog(req, res) {
       order: top ? top.order + 1 : 0,
       publishedAt: value.published ? new Date() : undefined,
     });
+    await refreshPostPages(res, [slug]).catch((err) => console.warn('Post page refresh failed:', err));
     return res.status(201).json(blog);
   } catch (err) {
     if (err?.code === 11000) {

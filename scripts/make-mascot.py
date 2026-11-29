@@ -82,10 +82,25 @@ head = big.crop((hx, by0 - 10, hx + hs, by0 - 10 + hs))
 for size, name in ((32, "icon-32.png"), (192, "icon-192.png"), (180, "apple-touch-icon.png")):
     head.resize((size, size), Image.LANCZOS).save(out / name, optimize=True)
 head.resize((64, 64), Image.LANCZOS).save(out / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
-# Cursors (32 px is the size every browser accepts): the head, and a tilted head for links and buttons.
+# Cursors (32 px canvas, the size every browser accepts): a small gold arrow whose tip (1, 1) is the
+# hotspot, so clicks land where the reader aims, with a small Roland head riding at its lower right.
+# The link cursor tilts the head. CSS: cursor: url(...) 1 1.
+from PIL import ImageDraw
+
+ARROW = [(0.6, 0.6), (0.6, 15), (4.4, 11.4), (7.0, 16.8), (9.0, 15.9), (6.6, 10.6), (11.6, 10.6)]
+
+
 def cursor(img, name):
-    c = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-    c.alpha_composite(img.resize((30, 30), Image.LANCZOS), (1, 1))
+    S = 8  # draw at 8x, then shrink for clean anti-aliasing
+    pts = [((x + 1) * S, (y + 1) * S) for x, y in ARROW]
+    shape = Image.new("L", (32 * S, 32 * S), 0)
+    ImageDraw.Draw(shape).polygon(pts, fill=255)
+    rim = shape.filter(ImageFilter.MaxFilter(15))  # about 1 px of ink around the gold, readable on both themes
+    big_c = Image.new("RGBA", (32 * S, 32 * S), (0, 0, 0, 0))
+    big_c.paste((26, 19, 12, 255), mask=rim)
+    big_c.paste((232, 190, 92, 255), mask=shape)
+    c = big_c.resize((32, 32), Image.LANCZOS)
+    c.alpha_composite(img.resize((18, 18), Image.LANCZOS), (13, 13))
     c.save(out / name, optimize=True)
 
 

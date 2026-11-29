@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
+import type { GetStaticPaths, GetStaticProps } from 'next';
 import Link from 'next/link';
 import axios from 'axios';
 import ReactMarkdown from 'react-markdown';
@@ -11,6 +12,9 @@ import { useT } from '@/lib/i18n';
 import { findCategory } from '@/lib/categories';
 import { markdownComponents, rehypePlugins, remarkPlugins } from '@/lib/markdown';
 import { excerpt, readingTime, stripComments } from '@/lib/text';
+import { loadPostPage, type PostData, type PostLink } from '@/lib/posts';
+import { loadSiteForPage } from '@/lib/site/load';
+import { toLocale } from '@/lib/site/localize';
 
 interface Blog {
   _id: string;
@@ -18,7 +22,7 @@ interface Blog {
   slug: string;
   content: string;
   createdAt: string;
-  publishedAt?: string;
+  publishedAt?: string | null;
   published?: boolean;
   category?: string;
   tags?: string[];
@@ -30,14 +34,24 @@ interface TocItem {
   level: number;
 }
 
-export default function BlogPost() {
+interface Props {
+  /** The published post, from the server. Null for a draft: the browser loads it (admin preview). */
+  post?: PostData | null;
+  prev?: PostLink | null;
+  next?: PostLink | null;
+}
+
+export default function BlogPost({ post = null, prev = null, next = null }: Props) {
   const t = useT();
   const { profile } = useSite();
   const router = useRouter();
   const { slug } = router.query;
-  const [blog, setBlog] = useState<Blog | null>(null);
-  const [neighbours, setNeighbours] = useState<{ prev?: Blog; next?: Blog }>({});
-  const [loading, setLoading] = useState(true);
+  const fromServer = Boolean(post && post.slug === slug);
+  const [fetched, setFetched] = useState<{ slug: string; blog: Blog | null } | null>(null);
+  const [fetchedNeighbours, setFetchedNeighbours] = useState<{ prev?: PostLink; next?: PostLink }>({});
+  const blog: Blog | null = fromServer ? post : fetched && fetched.slug === slug ? fetched.blog : null;
+  const loading = !fromServer && !(fetched && fetched.slug === slug);
+  const neighbours = fromServer ? { prev: prev ?? undefined, next: next ?? undefined } : fetchedNeighbours;
   const [copied, setCopied] = useState(false);
   const [progress, setProgress] = useState(0);
   const [toc, setToc] = useState<TocItem[]>([]);
@@ -53,31 +67,30 @@ export default function BlogPost() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
+  // A draft is not in the static page: load it here (only the logged-in admin gets it back).
   useEffect(() => {
-    if (typeof slug !== 'string') return;
+    if (typeof slug !== 'string' || fromServer) return;
     // Ignore responses that arrive after the reader has moved to another post.
     let cancelled = false;
-    setLoading(true);
 
     axios
       .get<Blog>(`/api/blogs/slug/${encodeURIComponent(slug)}`)
-      .then((res) => !cancelled && setBlog(res.data))
-      .catch(() => !cancelled && setBlog(null))
-      .finally(() => !cancelled && setLoading(false));
+      .then((res) => !cancelled && setFetched({ slug, blog: res.data }))
+      .catch(() => !cancelled && setFetched({ slug, blog: null }));
 
     axios
       .get<Blog[]>('/api/blogs')
       .then((res) => {
         if (cancelled) return;
         const i = res.data.findIndex((b) => b.slug === slug);
-        setNeighbours(i === -1 ? {} : { prev: res.data[i + 1], next: res.data[i - 1] });
+        setFetchedNeighbours(i === -1 ? {} : { prev: res.data[i + 1], next: res.data[i - 1] });
       })
-      .catch(() => !cancelled && setNeighbours({}));
+      .catch(() => !cancelled && setFetchedNeighbours({}));
 
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, fromServer]);
 
   // Build the table of contents from the rendered headings, then jump to #section links.
   useEffect(() => {
@@ -244,3 +257,16 @@ export default function BlogPost() {
     </>
   );
 }
+
+// Published posts are rendered on the server the first time they are asked for, then kept as
+// static pages, refreshed after every post change (lib/blogs.js) and at least every 5 minutes.
+export const getStaticPaths: GetStaticPaths = async () => ({ paths: [], fallback: 'blocking' });
+
+export const getStaticProps: GetStaticProps = async ({ params, locale }) => {
+  const page = await loadPostPage(String(params?.slug ?? ''));
+  if (!page.exists) return { notFound: true, revalidate: 60 };
+  return {
+    props: { site: await loadSiteForPage(toLocale(locale)), post: page.post, prev: page.prev, next: page.next },
+    revalidate: 300,
+  };
+};

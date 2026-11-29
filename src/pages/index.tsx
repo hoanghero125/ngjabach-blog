@@ -2,7 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
 import ProfileSidebar from '@/components/ProfileSidebar';
-import { Motes, PageTitle, PublicationItem, SectionHeading, SidebarLayout, TextLink } from '@/components/Blocks';
+import { PageTitle, PublicationItem, SectionHeading, SidebarLayout, TextLink } from '@/components/Blocks';
 import { useT } from '@/lib/i18n';
 import { toLocale } from '@/lib/site/localize';
 import type { GetStaticProps } from 'next';
@@ -23,8 +23,7 @@ export default function Home() {
       <Head>
         <title>{profile.name}</title>
       </Head>
-      <Motes />
-      <SidebarLayout sidebar={<ProfileSidebar />}>
+      <SidebarLayout sidebar={<ProfileSidebar nameInTitle />}>
         <section aria-label={t('home.about')} className="flex flex-col gap-3">
           {profile.status && (
             <p className="m-0 inline-flex items-center gap-2.5 self-start rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-muted">
@@ -41,7 +40,7 @@ export default function Home() {
             <PageTitle>{profile.name}</PageTitle>
           </div>
           {profile.bio.map((paragraph, i) => (
-            <p key={i} className="m-0 max-w-[720px] text-[17px] leading-relaxed text-muted">
+            <p key={i} className="m-0 max-w-[760px] text-[17px] leading-relaxed text-muted">
               {paragraph}
             </p>
           ))}
@@ -89,10 +88,10 @@ export default function Home() {
             >
               {t('home.updates')}
             </SectionHeading>
-            <ul id="news-list" className="flex flex-col">
+            <ul id="news-list" className="flex max-w-[820px] flex-col">
               {updates.map((item, i) => (
                 <li key={`${item.date}|${item.text}|${i}`} className="grid grid-cols-[76px_minmax(0,1fr)] gap-4 py-2 text-[15px] leading-relaxed">
-                  <span className="font-semibold tabular-nums text-accent-ink">{item.date}</span>
+                  <span className="font-semibold tabular-nums text-muted">{item.date}</span>
                   {item.href ? (
                     item.href.startsWith('/') ? (
                       <Link href={item.href} className="text-ink underline decoration-line underline-offset-4 hover:text-accent-ink hover:decoration-accent">

@@ -45,6 +45,10 @@
   --pill-review: #8fb8e0;
   --pill-done: #9fd3b8;
   --mascot-shadow: drop-shadow(0 6px 16px rgba(226, 180, 76, 0.16)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
+  /* The gilded side strips (src/components/Frame.tsx): dark and bright gold, foil-like. */
+  --strip-1: #7a5c22;
+  --strip-2: #f0d894;
+  --strip-opacity: 0.55;
 }
 
 [data-theme='light'] {
@@ -82,6 +86,9 @@
   --pill-review: #2c6280;
   --pill-done: #2f6b4f;
   --mascot-shadow: drop-shadow(0 4px 10px rgba(43, 33, 24, 0.18));
+  --strip-1: #9a7430;
+  --strip-2: #d9b45e;
+  --strip-opacity: 0.7;
 }
 
 @theme inline {
@@ -126,11 +133,6 @@ body {
   font-variation-settings: 'SOFT' 100;
 }
 
-/* Gold light motes: decoration for the dark theme only. */
-[data-theme='light'] .motes {
-  display: none;
-}
-
 /* Markdown editor (admin): use the site's colours instead of GitHub's. */
 .editor-theme.editor-theme .wmde-markdown-var,
 .editor-theme.editor-theme .wmde-markdown,
@@ -147,16 +149,106 @@ body {
   --md-editor-box-shadow-color: var(--line);
 }
 
+/* The page frame (src/components/Frame.tsx): two gilded strips beside the 1280 px page, only where
+   the margins are wide enough (1420 px and up), fading out at the top and bottom of the window. */
+.gold-strip {
+  display: none;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: 34px;
+  pointer-events: none;
+  opacity: var(--strip-opacity);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 150px, #000 calc(100% - 90px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 150px, #000 calc(100% - 90px), transparent 100%);
+}
+.gold-strip svg {
+  display: block;
+  height: 100%;
+}
+.gold-strip-left {
+  left: calc(50% - 640px - 58px);
+}
+.gold-strip-right {
+  right: calc(50% - 640px - 58px);
+  transform: scaleX(-1);
+}
+@media (min-width: 1420px) {
+  .gold-strip {
+    display: block;
+  }
+}
+@media print {
+  .gold-frame {
+    display: none;
+  }
+}
+
+/* A gold ripple where the reader clicks (ClickRipple in Frame.tsx). */
+.click-ripple {
+  position: fixed;
+  z-index: 9999;
+  width: 30px;
+  height: 30px;
+  margin: -15px 0 0 -15px;
+  border: 1.5px solid var(--accent);
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: click-ripple 0.45s ease-out forwards;
+}
+.click-ripple::after {
+  content: '';
+  position: absolute;
+  inset: 11px;
+  border-radius: 9999px;
+  background: var(--accent);
+  animation: click-dot 0.45s ease-out forwards;
+}
+@keyframes click-ripple {
+  from {
+    transform: scale(0.25);
+    opacity: 0.95;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .click-ripple,
+  .click-ripple::after {
+    animation-name: click-fade;
+  }
+}
+@keyframes click-fade {
+  from {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes click-dot {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
 /* Roland, the site's mascot: a sticker that lifts off the page. */
 .mascot {
   filter: var(--mascot-shadow);
 }
 
-/* ... and the cursor (32 px, so every browser accepts it). In the base layer, so a utility such as
+/* ... and the cursor: a small gold arrow (its tip, 1 1, is the hotspot) with Roland's head beside it,
+   on a 32 px canvas so every browser accepts it. In the base layer, so a utility such as
    disabled:cursor-not-allowed still wins. Text fields keep the text cursor. */
 @layer base {
   html {
-    cursor: url('/img/roland/cursor-32.png') 3 3, auto;
+    cursor: url('/img/roland/cursor-32.png') 1 1, auto;
   }
   a,
   button,
@@ -168,7 +260,7 @@ body {
   input[type='radio'],
   input[type='submit'],
   input[type='file'] {
-    cursor: url('/img/roland/cursor-pointer-32.png') 3 3, pointer;
+    cursor: url('/img/roland/cursor-pointer-32.png') 1 1, pointer;
   }
   input:not([type]),
   input[type='text'],
@@ -182,6 +274,6 @@ body {
     cursor: text;
   }
   button:disabled {
-    cursor: url('/img/roland/cursor-32.png') 3 3, not-allowed;
+    cursor: url('/img/roland/cursor-32.png') 1 1, not-allowed;
   }
 }

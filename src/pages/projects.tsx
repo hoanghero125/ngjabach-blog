@@ -7,8 +7,11 @@ import type { GetStaticProps } from 'next';
 import { useSite } from '@/context/SiteContext';
 import { loadSiteForPage } from '@/lib/site/load';
 import { PROJECT_CATEGORIES } from '@/lib/site/schema';
+import { useT } from '@/lib/i18n';
+import { toLocale } from '@/lib/site/localize';
 
 export default function Projects() {
+  const t = useT();
   const { profile, projects } = useSite();
   // Only offer the categories that have projects.
   const filters = ['All', ...PROJECT_CATEGORIES.filter((c) => projects.some((p) => p.category === c))];
@@ -18,16 +21,16 @@ export default function Projects() {
   return (
     <>
       <Head>
-        <title>Projects · {profile.name}</title>
+        <title>{`${t('projects.title')} · ${profile.name}`}</title>
       </Head>
       <Motes />
       <div className="relative mx-auto flex w-full max-w-[1200px] flex-col gap-6 px-6 pb-16 pt-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex max-w-[640px] flex-col gap-2">
-            <PageTitle>Projects</PageTitle>
-            <p className="m-0 text-base leading-relaxed text-muted">Research systems, competition entries and tools, with their status.</p>
+            <PageTitle>{t('projects.title')}</PageTitle>
+            <p className="m-0 text-base leading-relaxed text-muted">{t('projects.intro')}</p>
           </div>
-          <div role="group" aria-label="Filter projects" className="flex flex-wrap gap-2">
+          <div role="group" aria-label={t('projects.filter')} className="flex flex-wrap gap-2">
             {filters.map((f) => (
               <button
                 key={f}
@@ -38,7 +41,7 @@ export default function Projects() {
                   filter === f ? 'bg-accent font-bold text-on-accent' : 'border border-line bg-surface font-semibold text-ink hover:bg-chip'
                 }`}
               >
-                {f}
+                {f === 'All' ? t('projects.all') : t.value(f)}
               </button>
             ))}
           </div>
@@ -48,7 +51,10 @@ export default function Projects() {
           {shown.map((project, i) => (
             <article key={`${project.name}|${i}`} className="flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-5">
               <div className="flex items-center justify-between gap-3">
-                <p className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">{project.category}</p>
+                <p className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">
+                  {t.value(project.category)}
+                  {project.year && <span className="font-semibold text-faint"> · {project.year}</span>}
+                </p>
                 {project.status && <StatusPill status={project.status} />}
               </div>
               <h2 className="m-0 text-lg font-bold">{project.name}</h2>
@@ -60,7 +66,7 @@ export default function Projects() {
               )}
               <p className="m-0 flex-1 text-sm leading-relaxed text-muted">{project.description}</p>
               {project.tech.length > 0 && (
-                <ul aria-label="Technologies" className="flex flex-wrap gap-1.5">
+                <ul aria-label={t('projects.tech')} className="flex flex-wrap gap-1.5">
                   {project.tech.map((t) => (
                     <li key={t} className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-semibold">
                       {t}
@@ -91,7 +97,7 @@ export default function Projects() {
 
 // Rendered on the server from Admin → Site content; refreshed right after
 // every admin save, and at least every 5 minutes.
-export const getStaticProps: GetStaticProps = async () => ({
-  props: { site: await loadSiteForPage() },
+export const getStaticProps: GetStaticProps = async ({ locale }) => ({
+  props: { site: await loadSiteForPage(toLocale(locale)) },
   revalidate: 300,
 });

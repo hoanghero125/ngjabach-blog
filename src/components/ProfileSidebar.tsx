@@ -3,6 +3,7 @@ import { ReactNode } from 'react';
 import { Download } from 'lucide-react';
 import { useSite } from '@/context/SiteContext';
 import { LinkIcon } from '@/components/Icons';
+import { useT } from '@/lib/i18n';
 
 interface Props {
   /** Extra block under the profile, e.g. an "On this page" list. */
@@ -15,8 +16,9 @@ interface Props {
 
 export default function ProfileSidebar({ children, showLinks = true, onCvPage = false }: Props) {
   const { profile } = useSite();
+  const t = useT();
   return (
-    <aside aria-label="Profile" className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+    <aside aria-label={t('side.profile')} className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
       <div className="flex items-center gap-4 lg:flex-col lg:items-start">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -61,14 +63,14 @@ export default function ProfileSidebar({ children, showLinks = true, onCvPage = 
           href={profile.cvPdf}
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[15px] font-bold text-on-accent transition-opacity hover:opacity-90"
         >
-          <Download className="h-4 w-4" /> Download CV
+          <Download className="h-4 w-4" /> {t('side.downloadCv')}
         </a>
       ) : onCvPage ? null : (
         <Link
           href="/cv"
           className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[15px] font-bold text-on-accent transition-opacity hover:opacity-90"
         >
-          View CV
+          {t('side.viewCv')}
         </Link>
       )}
     </aside>

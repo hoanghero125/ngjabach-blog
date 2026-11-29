@@ -1,178 +1,216 @@
 import Head from 'next/head';
-import ProfileSidebar from '@/components/ProfileSidebar';
-import { Authors, Motes, PageTitle, SectionHeading, SidebarLayout, StatusPill } from '@/components/Blocks';
-import { AwardsByGroup } from '@/components/Tiers';
+import { Download } from 'lucide-react';
 import type { GetStaticProps } from 'next';
+import { Entry, Motes, PublicationItem, SectionHeading } from '@/components/Blocks';
+import { AwardsByGroup } from '@/components/Tiers';
+import { LinkIcon } from '@/components/Icons';
 import { useSite } from '@/context/SiteContext';
+import { useT } from '@/lib/i18n';
 import { loadSiteForPage } from '@/lib/site/load';
+import { toLocale } from '@/lib/site/localize';
 import type { RowEntry, TimelineEntry } from '@/lib/site/schema';
 
-function Entries({ items }: { items: TimelineEntry[] }) {
+// The CV, dense and in three bands: (1) education and research | publications
+// and projects, (2) honors and awards across the full width as a grid of
+// tier-shaded cards, (3) skills and courses | leadership and service. Every
+// entry has the same shape: title and date, organisation, brief.
+
+const place = (e: TimelineEntry) => [e.org, e.location].filter(Boolean).join(' · ');
+
+function Timeline({ items }: { items: TimelineEntry[] }) {
   return (
-    <div>
-      {items.map((item, i) => (
-        <div key={`${item.title}|${item.org}|${i}`} className="grid gap-x-6 gap-y-1 border-b border-dashed border-line py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto]">
-          <div>
-            <p className="m-0 font-bold">{item.title}</p>
-            <p className="m-0 mt-0.5 text-sm text-muted">{item.org}</p>
-            {item.details && item.details.length > 0 && (
-              <ul className="mb-0 mt-2 list-disc pl-[18px] text-sm leading-relaxed text-muted">
-                {item.details.map((d, j) => (
-                  <li key={`${d}-${j}`}>{d}</li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div className="sm:text-right">
-            <p className="m-0 text-sm font-semibold text-accent-ink">{item.period}</p>
-            {item.location && <p className="m-0 mt-0.5 text-[13px] text-faint">{item.location}</p>}
-          </div>
-        </div>
+    <ul>
+      {items.map((e, i) => (
+        <Entry key={`${e.title}|${e.org}|${i}`} title={e.title} date={e.period} org={place(e)} brief={e.summary} />
       ))}
-    </div>
+    </ul>
   );
 }
 
 function Rows({ items }: { items: RowEntry[] }) {
   return (
     <ul>
-      {items.map((item, i) => (
-        <li key={`${item.title}|${item.detail}|${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-6 border-b border-dashed border-line py-2.5 text-[15px] last:border-b-0">
-          <span className="text-muted">
-            <strong className="text-ink">{item.title}</strong>
-            {item.detail && <>, {item.detail}</>}
-          </span>
-          <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-faint">{item.year}</span>
-        </li>
+      {items.map((e, i) => (
+        <Entry key={`${e.title}|${e.detail}|${e.year}|${i}`} title={e.title} date={e.year} org={e.detail} brief={e.note} />
       ))}
     </ul>
   );
 }
 
+function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
+  return (
+    <section id={id} aria-labelledby={`${id}-h`}>
+      <SectionHeading id={`${id}-h`} dense>
+        {title}
+      </SectionHeading>
+      {children}
+    </section>
+  );
+}
+
 export default function CV() {
-  const { profile, publications, education, researchExperience, workExperience, awards, service, skills } = useSite();
-  const sections = [
-    { id: 'education', label: 'Education', show: education.length > 0 },
-    { id: 'research', label: 'Research experience', show: researchExperience.length > 0 },
-    { id: 'work', label: 'Work experience', show: workExperience.length > 0 },
-    { id: 'publications', label: 'Publications', show: publications.length > 0 },
-    { id: 'awards', label: 'Honors & awards', show: awards.length > 0 },
-    { id: 'service', label: 'Teaching & service', show: service.length > 0 },
-    { id: 'skills', label: 'Skills', show: skills.length > 0 },
-  ].filter((s) => s.show);
+  const t = useT();
+  const { profile, publications, education, researchExperience, workExperience, awards, service, courses, skills, projects } = useSite();
+  const researchProjects = projects.filter((p) => p.category === 'Research');
 
   return (
     <>
       <Head>
-        <title>CV · {profile.name}</title>
+        <title>{`${t('cv.title')} · ${profile.name}`}</title>
       </Head>
       <Motes />
-      <SidebarLayout
-        sidebar={
-          <ProfileSidebar showLinks={false} onCvPage>
-            {profile.email && (
-              <p className="m-0 break-all text-sm text-muted">
-                <a href={`mailto:${profile.email}`} className="text-ink hover:text-accent-ink">
-                  {profile.email}
-                </a>
-              </p>
-            )}
-            <nav aria-label="CV sections" className="hidden flex-col border-l-2 border-line pl-3 text-sm lg:flex">
-              {sections.map((s) => (
-                <a key={s.id} href={`#${s.id}`} className="flex min-h-[34px] items-center text-muted hover:text-ink">
-                  {s.label}
-                </a>
-              ))}
-            </nav>
-          </ProfileSidebar>
-        }
-      >
-        <PageTitle>Curriculum Vitae</PageTitle>
-
-        {education.length > 0 && (
-          <section id="education" aria-labelledby="ed-h" className="-mt-4">
-            <SectionHeading id="ed-h">Education</SectionHeading>
-            <Entries items={education} />
-          </section>
-        )}
-
-        {researchExperience.length > 0 && (
-          <section id="research" aria-labelledby="re-h">
-            <SectionHeading id="re-h">Research experience</SectionHeading>
-            <Entries items={researchExperience} />
-          </section>
-        )}
-
-        {workExperience.length > 0 && (
-          <section id="work" aria-labelledby="wo-h">
-            <SectionHeading id="wo-h">Work experience</SectionHeading>
-            <Entries items={workExperience} />
-          </section>
-        )}
-
-        {publications.length > 0 && (
-          <section id="publications" aria-labelledby="pu-h">
-            <SectionHeading id="pu-h">Publications</SectionHeading>
-            <ol className="mt-3 list-decimal pl-[22px] text-sm leading-relaxed text-muted marker:text-faint">
-              {publications.map((pub, i) => (
-                <li key={`${pub.title}|${i}`} className="mb-3 pl-1">
-                  {pub.authors.length > 0 && <Authors authors={pub.authors} end=". " />}
-                  <span className="font-semibold text-ink">{pub.title}.</span>{' '}
-                  {pub.venue && <em className="text-accent-ink">{pub.venue}, </em>}
-                  {pub.year}.
-                  {(pub.status || pub.authorNote) && (
-                    <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
-                      {pub.status && <StatusPill status={pub.status} />}
-                      {pub.authorNote && <span className="text-[13px] text-faint">{pub.authorNote}</span>}
-                    </span>
-                  )}
+      <div className="relative mx-auto w-full max-w-[1200px] px-6 pb-16 pt-9">
+        <header className="flex flex-col gap-5 border-b border-line pb-6 sm:flex-row sm:items-center sm:gap-7">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={profile.photo}
+            alt={profile.name}
+            className="h-[104px] w-[104px] shrink-0 rounded-[24px] border-2 border-accent object-cover shadow-glow"
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <p className="m-0 text-[11.5px] font-bold uppercase tracking-[0.18em] text-accent-ink">{t('cv.title')}</p>
+            <h1 className="m-0 font-logo text-[34px] leading-tight">{profile.name}</h1>
+            <p className="m-0 text-[14px] leading-relaxed text-muted">{[...profile.roles, profile.location].filter(Boolean).join(' · ')}</p>
+            <ul aria-label={t('cv.contact')} className="flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]">
+              {profile.email && (
+                <li>
+                  <a href={`mailto:${profile.email}`} className="inline-flex min-h-8 items-center gap-1.5 text-ink hover:text-accent-ink">
+                    <LinkIcon icon="mail" className="h-4 w-4" />
+                    {profile.email}
+                  </a>
                 </li>
-              ))}
-            </ol>
-          </section>
-        )}
+              )}
+              {profile.links
+                .filter((l) => l.href !== `mailto:${profile.email}`)
+                .map((link) => (
+                  <li key={link.href}>
+                    <a
+                      href={link.href}
+                      {...(link.href.startsWith('http') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      className="inline-flex min-h-8 items-center gap-1.5 text-ink hover:text-accent-ink"
+                    >
+                      <LinkIcon icon={link.icon} className="h-4 w-4" />
+                      {link.href.startsWith('mailto:') ? link.href.slice('mailto:'.length) : link.label}
+                    </a>
+                  </li>
+                ))}
+            </ul>
+            {profile.interests.length > 0 && (
+              <ul aria-label={t('cv.interests')} className="flex flex-wrap gap-1.5 pt-1">
+                {profile.interests.map((interest) => (
+                  <li key={interest} className="rounded-full bg-chip px-2.5 py-1 text-[12px] font-semibold">
+                    {interest}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          {profile.cvPdf && (
+            <a
+              href={profile.cvPdf}
+              className="inline-flex min-h-11 shrink-0 items-center justify-center gap-2 self-start rounded-full bg-accent px-5 text-[14px] font-bold text-on-accent transition-opacity hover:opacity-90 sm:self-center"
+            >
+              <Download className="h-4 w-4" /> {t('side.downloadCv')}
+            </a>
+          )}
+        </header>
 
+        {/* 1. Education and research | publications and projects */}
+        <div className="grid gap-x-12 gap-y-8 pt-8 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-8">
+            {education.length > 0 && (
+              <Section id="education" title={t('cv.education')}>
+                <Timeline items={education} />
+              </Section>
+            )}
+            {researchExperience.length > 0 && (
+              <Section id="research" title={t('cv.researchExperience')}>
+                <Timeline items={researchExperience} />
+              </Section>
+            )}
+            {workExperience.length > 0 && (
+              <Section id="work" title={t('cv.workExperience')}>
+                <Timeline items={workExperience} />
+              </Section>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-8">
+            {publications.length > 0 && (
+              <Section id="publications" title={t('cv.publications')}>
+                <ol className="flex flex-col">
+                  {publications.map((pub, i) => (
+                    <li key={`${pub.title}|${i}`} className="grid grid-cols-[26px_minmax(0,1fr)] border-b border-dashed border-line py-2.5 first:pt-1 last:border-b-0">
+                      <span className="pt-px text-[12.5px] font-semibold tabular-nums text-faint">[{i + 1}]</span>
+                      <PublicationItem pub={pub} dense />
+                    </li>
+                  ))}
+                </ol>
+              </Section>
+            )}
+            {researchProjects.length > 0 && (
+              <Section id="projects" title={t('cv.projects')}>
+                <ul>
+                  {researchProjects.map((p, i) => (
+                    <Entry key={`${p.name}|${i}`} title={p.name} date={p.year} org={p.highlight} brief={p.description} />
+                  ))}
+                </ul>
+              </Section>
+            )}
+          </div>
+        </div>
+
+        {/* 2. Honors and awards: the full width, a grid of tier-shaded cards */}
         {awards.length > 0 && (
-          <section id="awards" aria-labelledby="aw-h">
-            <SectionHeading id="aw-h">Honors &amp; awards</SectionHeading>
-            <AwardsByGroup awards={awards} />
-          </section>
+          <div className="pt-9">
+            <Section id="awards" title={t('cv.honors')}>
+              <AwardsByGroup awards={awards} />
+            </Section>
+          </div>
         )}
 
-        {service.length > 0 && (
-          <section id="service" aria-labelledby="se-h">
-            <SectionHeading id="se-h">Teaching &amp; service</SectionHeading>
-            <Rows items={service} />
-          </section>
-        )}
-
-        {skills.length > 0 && (
-          <section id="skills" aria-labelledby="sk-h">
-            <SectionHeading id="sk-h">Skills</SectionHeading>
-            <div className="grid grid-cols-[minmax(0,1fr)] items-baseline gap-x-4 gap-y-2.5 pt-2 text-[15px] sm:grid-cols-[150px_minmax(0,1fr)]">
-              {skills.map((group, i) => (
-                <div key={`${group.group}|${i}`} className="contents">
-                  <span className="font-semibold text-faint">{group.group}</span>
-                  <ul className="flex flex-wrap gap-1.5">
-                    {group.items.map((item) => (
-                      <li key={item} className="rounded-full bg-chip px-2.5 py-0.5 text-[13px] font-semibold">
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-      </SidebarLayout>
+        {/* 3. Skills and courses | leadership and service */}
+        <div className="grid gap-x-12 gap-y-8 pt-9 lg:grid-cols-2">
+          <div className="flex min-w-0 flex-col gap-8">
+            {skills.length > 0 && (
+              <Section id="skills" title={t('cv.skills')}>
+                <dl className="grid grid-cols-[minmax(0,1fr)] gap-x-4 gap-y-2 pt-1 text-[13px] sm:grid-cols-[132px_minmax(0,1fr)]">
+                  {skills.map((group, i) => (
+                    <div key={`${group.group}|${i}`} className="contents">
+                      <dt className="pt-0.5 font-semibold text-faint">{group.group}</dt>
+                      <dd className="m-0 flex flex-wrap gap-1.5">
+                        {group.items.map((item) => (
+                          <span key={item} className="rounded-full bg-chip px-2.5 py-0.5 text-[12px] font-semibold text-ink">
+                            {item}
+                          </span>
+                        ))}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </Section>
+            )}
+            {courses.length > 0 && (
+              <Section id="courses" title={t('cv.courses')}>
+                <Rows items={courses} />
+              </Section>
+            )}
+          </div>
+          <div className="flex min-w-0 flex-col gap-8">
+            {service.length > 0 && (
+              <Section id="service" title={t('cv.service')}>
+                <Rows items={service} />
+              </Section>
+            )}
+          </div>
+        </div>
+      </div>
     </>
   );
 }
 
-// Rendered on the server from Admin → Site content; refreshed right after
-// every admin save, and at least every 5 minutes.
-export const getStaticProps: GetStaticProps = async () => ({
-  props: { site: await loadSiteForPage() },
+// Rendered on the server from Admin → Site content, once per language;
+// refreshed right after every admin save, and at least every 5 minutes.
+export const getStaticProps: GetStaticProps = async ({ locale }) => ({
+  props: { site: await loadSiteForPage(toLocale(locale)) },
   revalidate: 300,
 });

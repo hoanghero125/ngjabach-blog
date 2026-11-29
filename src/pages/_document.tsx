@@ -1,8 +1,8 @@
-import { Html, Head, Main, NextScript } from 'next/document';
+import { Html, Head, Main, NextScript, type DocumentProps } from 'next/document';
 
-export default function Document() {
+export default function Document({ locale }: DocumentProps) {
   return (
-    <Html lang="en" data-theme="dark">
+    <Html lang={locale === 'vi' ? 'vi' : 'en'} data-theme="dark">
       <Head>
         {/* Sets the saved theme before first paint (see public/theme-init.js). */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}

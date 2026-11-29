@@ -28,6 +28,13 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // English at /, Vietnamese at /vi/... . English is the default and no
+  // automatic redirect by browser language: visitors switch in the navbar.
+  i18n: {
+    locales: ['en', 'vi'],
+    defaultLocale: 'en',
+    localeDetection: false,
+  },
   eslint: {
     ignoreDuringBuilds: false,
   },

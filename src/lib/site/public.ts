@@ -77,13 +77,20 @@ const MAIN_FIELD: Record<string, string> = {
   workExperience: 'title',
   awards: 'title',
   service: 'title',
+  courses: 'title',
   skills: 'group',
   projects: 'name',
 };
 
 /** The site as visitors see it: every placeholder removed. */
+/** Entries shown only once this field is filled in too (an ongoing project needs its brief). */
+const NEEDS_BRIEF: Record<string, string> = { ongoingWork: 'description' };
+
 export function publicSite(site: SiteContent): SiteContent {
-  if (!hasPlaceholder(site)) return site;
+  if (!hasPlaceholder(site)) {
+    const ongoing = site.ongoingWork.filter((w) => w.description.trim() !== '');
+    return ongoing.length === site.ongoingWork.length ? site : { ...site, ongoingWork: ongoing };
+  }
   const out: Record<string, unknown> = {};
   for (const section of SECTIONS) {
     const value = (site as unknown as Record<string, unknown>)[section.key];
@@ -94,7 +101,8 @@ export function publicSite(site: SiteContent): SiteContent {
     const main = MAIN_FIELD[section.key];
     out[section.key] = (Array.isArray(value) ? value : [])
       .map((item) => cleanObject(section.fields, item))
-      .filter((item) => !main || (typeof item[main] === 'string' && item[main] !== ''));
+      .filter((item) => !main || (typeof item[main] === 'string' && item[main] !== ''))
+      .filter((item) => !NEEDS_BRIEF[section.key] || item[NEEDS_BRIEF[section.key]] !== '');
   }
   return out as unknown as SiteContent;
 }

@@ -1,4 +1,4 @@
-import { Field, getSection, SectionKey } from './schema';
+import { Field, getSection, SectionKey, viKey } from './schema';
 
 // Server-side checks for Admin → Site content. Everything sent by the browser
 // is untrusted: wrong types, unknown keys, huge strings and dangerous links
@@ -78,6 +78,13 @@ function checkObject(fields: Field[], raw: unknown, path: string): Result {
     const r = checkField(field, (raw as Record<string, unknown>)[field.key], path);
     if ('error' in r) return r;
     out[field.key] = r.value;
+    if (field.translate) {
+      // The Vietnamese twin: same limits, never required (English is the fallback).
+      const twin: Field = { ...field, key: viKey(field.key), label: `${field.label} (Vietnamese)`, required: false, translate: false };
+      const t = checkField(twin, (raw as Record<string, unknown>)[twin.key], path);
+      if ('error' in t) return t;
+      out[twin.key] = t.value;
+    }
   }
   return { value: out }; // unknown keys are dropped
 }

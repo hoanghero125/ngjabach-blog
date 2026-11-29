@@ -3,6 +3,7 @@
 import dbConnect from '@/lib/db';
 import SiteContentModel from '@/lib/models/SiteContent';
 import { DEFAULT_SITE } from './defaults';
+import { publicSite } from './public';
 import { SECTION_KEYS, SiteContent } from './schema';
 import { validateSection } from './validate';
 
@@ -33,17 +34,17 @@ export async function getSiteContent(): Promise<SiteContent> {
 }
 
 /**
- * For getStaticProps. At build time an unreachable database falls back to
+ * For getStaticProps: the public view (placeholders removed). At build time an unreachable database falls back to
  * the defaults (the page refreshes itself later). At runtime it throws, so
  * Next.js keeps serving the last good version of the page instead.
  */
 export async function loadSiteForPage(): Promise<SiteContent> {
   try {
-    return await getSiteContent();
+    return publicSite(await getSiteContent());
   } catch (err) {
     if (process.env.NEXT_PHASE === 'phase-production-build') {
       console.warn('Site content unavailable during build, using defaults.');
-      return mergeWithDefaults(null);
+      return publicSite(mergeWithDefaults(null));
     }
     throw err;
   }

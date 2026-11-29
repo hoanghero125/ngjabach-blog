@@ -1,16 +1,26 @@
 import Head from 'next/head';
 import Link from 'next/link';
+import { useState } from 'react';
 import ProfileSidebar from '@/components/ProfileSidebar';
-import { Motes, PageTitle, PostRow, PublicationCard, SectionHeading, SidebarLayout, TextLink } from '@/components/Blocks';
+import { Motes, PageTitle, PublicationCard, SectionHeading, SidebarLayout, TextLink } from '@/components/Blocks';
+import { AwardCard, isCardTier } from '@/components/Tiers';
 import type { GetStaticProps } from 'next';
 import { useSite } from '@/context/SiteContext';
 import { loadSiteForPage } from '@/lib/site/load';
-import { usePosts } from '@/lib/usePosts';
+import { AWARD_GROUPS } from '@/lib/site/schema';
+
+const UPDATES_SHOWN = 5;
+const HIGHLIGHTS_SHOWN = 3;
 
 export default function Home() {
-  const { profile, news, publications } = useSite();
-  const { posts, status } = usePosts();
+  const { profile, news, publications, awards } = useSite();
+  const [showAll, setShowAll] = useState(false);
   const selected = publications.filter((p) => p.selected);
+  const highlights = awards
+    .filter((a) => isCardTier(a.tier) && (a.group || AWARD_GROUPS[0]) === AWARD_GROUPS[0])
+    .sort((a, b) => (a.tier === b.tier ? 0 : a.tier === 'gold' ? -1 : 1))
+    .slice(0, HIGHLIGHTS_SHOWN);
+  const updates = showAll ? news : news.slice(0, UPDATES_SHOWN);
 
   return (
     <>
@@ -19,12 +29,23 @@ export default function Home() {
       </Head>
       <Motes />
       <SidebarLayout sidebar={<ProfileSidebar />}>
-        <section aria-labelledby="about-h" className="flex flex-col gap-3">
-          <PageTitle>
-            <span id="about-h">{profile.name}</span>
-          </PageTitle>
-          {profile.bio.map((paragraph) => (
-            <p key={paragraph} className="m-0 max-w-[720px] text-[17px] leading-relaxed text-muted">
+        <section aria-label="About" className="flex flex-col gap-3">
+          {profile.status && (
+            <p className="m-0 inline-flex items-center gap-2.5 self-start rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-muted">
+              <span aria-hidden="true" className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+              </span>
+              {profile.status}
+            </p>
+          )}
+          {/* On phones the profile card above already shows the name. */}
+          <h1 className="sr-only lg:hidden">{profile.name}</h1>
+          <div className="hidden lg:block">
+            <PageTitle>{profile.name}</PageTitle>
+          </div>
+          {profile.bio.map((paragraph, i) => (
+            <p key={i} className="m-0 max-w-[720px] text-[17px] leading-relaxed text-muted">
               {paragraph}
             </p>
           ))}
@@ -41,15 +62,38 @@ export default function Home() {
 
         {news.length > 0 && (
           <section aria-labelledby="news-h">
-            <SectionHeading id="news-h">News</SectionHeading>
-            <ul className="flex flex-col">
-              {news.map((item) => (
-                <li key={item.date + item.text} className="grid grid-cols-[84px_minmax(0,1fr)] gap-4 py-2 text-[15px] leading-relaxed">
+            <SectionHeading
+              id="news-h"
+              action={
+                news.length > UPDATES_SHOWN && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAll((v) => !v)}
+                    aria-expanded={showAll}
+                    aria-controls="news-list"
+                    className="text-sm font-semibold text-accent-ink hover:underline"
+                  >
+                    {showAll ? 'Show fewer' : `Show all (${news.length})`}
+                  </button>
+                )
+              }
+            >
+              Recent updates
+            </SectionHeading>
+            <ul id="news-list" className="flex flex-col">
+              {updates.map((item, i) => (
+                <li key={`${item.date}|${item.text}|${i}`} className="grid grid-cols-[84px_minmax(0,1fr)] gap-4 py-2 text-[15px] leading-relaxed">
                   <span className="font-semibold tabular-nums text-accent-ink">{item.date}</span>
                   {item.href ? (
-                    <Link href={item.href} className="text-ink hover:text-accent-ink hover:underline">
-                      {item.text}
-                    </Link>
+                    item.href.startsWith('/') ? (
+                      <Link href={item.href} className="text-ink underline decoration-line underline-offset-4 hover:text-accent-ink hover:decoration-accent">
+                        {item.text}
+                      </Link>
+                    ) : (
+                      <a href={item.href} target="_blank" rel="noopener noreferrer" className="text-ink underline decoration-line underline-offset-4 hover:text-accent-ink hover:decoration-accent">
+                        {item.text}
+                      </a>
+                    )
                   ) : (
                     <span>{item.text}</span>
                   )}
@@ -65,35 +109,28 @@ export default function Home() {
               Selected publications
             </SectionHeading>
             <div className="flex flex-col gap-3 pt-2">
-              {selected.map((pub) => (
-                <PublicationCard key={pub.title} pub={pub} />
+              {selected.map((pub, i) => (
+                <PublicationCard key={`${pub.title}|${i}`} pub={pub} />
               ))}
             </div>
           </section>
         )}
 
-        <section aria-labelledby="fresh-h">
-          <SectionHeading id="fresh-h" action={<TextLink href="/blog">All posts</TextLink>}>
-            Fresh from the shelves
-          </SectionHeading>
-          {status === 'loading' ? (
-            <ul aria-busy="true" aria-label="Loading posts" className="flex flex-col gap-3 pt-2">
-              {[0, 1, 2].map((i) => (
-                <li key={i} className="h-12 animate-pulse rounded-xl bg-surface" />
+        {highlights.length > 0 && (
+          <section aria-labelledby="hl-h">
+            <SectionHeading id="hl-h" action={<TextLink href="/cv#awards">All honors</TextLink>}>
+              Highlights
+            </SectionHeading>
+            <div className="grid gap-3 pt-2 sm:grid-cols-2 xl:grid-cols-3">
+              {highlights.map((award, i) => (
+                // With three, the first (the top tier) spans the row until there is room for three across.
+                <div key={`${award.title}|${award.detail}|${i}`} className={i === 0 && highlights.length === 3 ? 'sm:col-span-2 xl:col-span-1' : ''}>
+                  <AwardCard award={award} tile />
+                </div>
               ))}
-            </ul>
-          ) : status === 'error' ? (
-            <p className="text-muted">Posts could not be loaded right now.</p>
-          ) : posts.length === 0 ? (
-            <p className="text-muted">No posts yet.</p>
-          ) : (
-            <ul>
-              {posts.slice(0, 3).map((post) => (
-                <PostRow key={post._id} post={post} />
-              ))}
-            </ul>
-          )}
-        </section>
+            </div>
+          </section>
+        )}
       </SidebarLayout>
     </>
   );

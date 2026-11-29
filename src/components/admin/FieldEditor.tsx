@@ -2,8 +2,9 @@ import { useState } from 'react';
 import { ArrowDown, ArrowUp, FileText, Plus, Trash2 } from 'lucide-react';
 import type { Field } from '@/lib/site/schema';
 import { emptyItem } from '@/lib/site/schema';
+import { hasPlaceholder } from '@/lib/site/public';
 import MediaPicker from './MediaPicker';
-import { helpClass, iconButton, inputClass, labelClass, secondaryButton } from './ui';
+import { helpClass, iconButton, inputClass as baseInputClass, labelClass, secondaryButton } from './ui';
 
 type Item = Record<string, unknown>;
 
@@ -17,8 +18,16 @@ export function FieldInput({ field, value, onChange, idPrefix }: { field: Field;
       {field.required && <span className="text-danger"> *</span>}
     </label>
   );
-  const help = field.help && <p className={helpClass}>{field.help}</p>;
   const str = typeof value === 'string' ? value : value == null ? '' : String(value);
+  // "[placeholder]" text is hidden on the public site; flag it so it gets filled in.
+  const flagged = field.type !== 'list' && hasPlaceholder(value);
+  const help = (
+    <>
+      {flagged && <p className="mt-1 text-xs font-semibold text-warn">Contains a [placeholder]: hidden on the public site until you fill it in.</p>}
+      {field.help && <p className={helpClass}>{field.help}</p>}
+    </>
+  );
+  const inputClass = flagged ? `${baseInputClass} border-warn ring-1 ring-warn/40` : baseInputClass;
 
   switch (field.type) {
     case 'textarea':
@@ -61,7 +70,7 @@ export function FieldInput({ field, value, onChange, idPrefix }: { field: Field;
             {!field.required && <option value="">—</option>}
             {field.options?.map((o) => (
               <option key={o} value={o}>
-                {o}
+                {field.optionLabels?.[o] ?? o}
               </option>
             ))}
           </select>

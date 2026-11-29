@@ -1,17 +1,18 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Motes, PageTitle } from '@/components/Blocks';
+import { Award as AwardIcon } from 'lucide-react';
+import { Motes, PageTitle, StatusPill } from '@/components/Blocks';
 import type { GetStaticProps } from 'next';
 import { useSite } from '@/context/SiteContext';
 import { loadSiteForPage } from '@/lib/site/load';
-import type { Project } from '@/lib/site/schema';
-
-const FILTERS: ('All' | Project['category'])[] = ['All', 'Research', 'Tools & apps'];
+import { PROJECT_CATEGORIES } from '@/lib/site/schema';
 
 export default function Projects() {
   const { profile, projects } = useSite();
-  const [filter, setFilter] = useState<(typeof FILTERS)[number]>('All');
+  // Only offer the categories that have projects.
+  const filters = ['All', ...PROJECT_CATEGORIES.filter((c) => projects.some((p) => p.category === c))];
+  const [filter, setFilter] = useState('All');
   const shown = filter === 'All' ? projects : projects.filter((p) => p.category === filter);
 
   return (
@@ -24,10 +25,10 @@ export default function Projects() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex max-w-[640px] flex-col gap-2">
             <PageTitle>Projects</PageTitle>
-            <p className="m-0 text-base leading-relaxed text-muted">Code, tools and demos from research and side work.</p>
+            <p className="m-0 text-base leading-relaxed text-muted">Research systems, competition entries and tools, with their status.</p>
           </div>
           <div role="group" aria-label="Filter projects" className="flex flex-wrap gap-2">
-            {FILTERS.map((f) => (
+            {filters.map((f) => (
               <button
                 key={f}
                 type="button"
@@ -44,18 +45,29 @@ export default function Projects() {
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {shown.map((project) => (
-            <article key={project.name} className="flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-5">
-              <p className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">{project.category}</p>
+          {shown.map((project, i) => (
+            <article key={`${project.name}|${i}`} className="flex flex-col gap-2 rounded-[22px] border border-line bg-surface p-5">
+              <div className="flex items-center justify-between gap-3">
+                <p className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">{project.category}</p>
+                {project.status && <StatusPill status={project.status} />}
+              </div>
               <h2 className="m-0 text-lg font-bold">{project.name}</h2>
+              {project.highlight && (
+                <p className="m-0 flex items-start gap-1.5 text-[13.5px] font-semibold text-ink">
+                  <AwardIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" />
+                  {project.highlight}
+                </p>
+              )}
               <p className="m-0 flex-1 text-sm leading-relaxed text-muted">{project.description}</p>
-              <ul aria-label="Technologies" className="flex flex-wrap gap-1.5">
-                {project.tech.map((t) => (
-                  <li key={t} className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-semibold">
-                    {t}
-                  </li>
-                ))}
-              </ul>
+              {project.tech.length > 0 && (
+                <ul aria-label="Technologies" className="flex flex-wrap gap-1.5">
+                  {project.tech.map((t) => (
+                    <li key={t} className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-semibold">
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              )}
               <div className="flex gap-4 pt-1 text-sm font-semibold">
                 {project.links.map((link) =>
                   link.href.startsWith('/') ? (

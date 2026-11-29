@@ -4,17 +4,18 @@ import { useEffect, useState } from 'react';
 import { LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import Mascot from '@/components/Mascot';
 
+// The blog (/blog, /post/...) still works, but is not in the menu:
+// posts are linked from Recent updates and Projects instead.
 const LINKS = [
   { href: '/', label: 'Home' },
   { href: '/research', label: 'Research' },
   { href: '/projects', label: 'Projects' },
-  { href: '/blog', label: 'Blog' },
   { href: '/cv', label: 'CV' },
 ];
 
-const isActive = (pathname: string, href: string) =>
-  href === '/' ? pathname === '/' : pathname === href || (href === '/blog' && pathname.startsWith('/post'));
+const isActive = (pathname: string, href: string) => (href === '/' ? pathname === '/' : pathname === href);
 
 export default function Navbar() {
   const router = useRouter();
@@ -46,7 +47,8 @@ export default function Navbar() {
   return (
     <header className="relative z-10 border-b border-line bg-nav">
       <nav aria-label="Main" className="mx-auto flex max-w-[1200px] items-center justify-between gap-2 px-6 py-2.5">
-        <Link href="/" className="font-logo text-[30px] leading-none text-accent-ink">
+        <Link href="/" className="group flex items-center gap-2 font-logo text-[30px] leading-none text-accent-ink">
+          <Mascot size={38} className="-my-1 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none" />
           NgJaBach
         </Link>
 

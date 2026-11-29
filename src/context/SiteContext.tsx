@@ -1,9 +1,12 @@
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import axios from 'axios';
 import { DEFAULT_SITE } from '@/lib/site/defaults';
+import { publicSite } from '@/lib/site/public';
 import type { SiteContent } from '@/lib/site/schema';
 
-const SiteContext = createContext<SiteContent>(DEFAULT_SITE);
+// Shown until the real content arrives; placeholders removed like everywhere public.
+const FALLBACK = publicSite(DEFAULT_SITE);
+const SiteContext = createContext<SiteContent>(FALLBACK);
 
 /**
  * Pages with getStaticProps pass `site` (rendered on the server, good for
@@ -11,7 +14,7 @@ const SiteContext = createContext<SiteContent>(DEFAULT_SITE);
  * arrives, the built-in defaults are shown.
  */
 export function SiteProvider({ initial, children }: { initial?: SiteContent; children: ReactNode }) {
-  const [site, setSite] = useState<SiteContent>(initial ?? DEFAULT_SITE);
+  const [site, setSite] = useState<SiteContent>(initial ?? FALLBACK);
   const fetched = useRef(Boolean(initial));
 
   useEffect(() => {

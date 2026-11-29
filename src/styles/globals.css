@@ -40,6 +40,36 @@
   --hl-title: #8fb8e0;
   --hl-attr: #f0b8c8;
   --hl-meta: #a8977a;
+  --warn: #f2a65a;
+  /* Status labels (Under review, Published...): text colours that pass WCAG AA at small sizes. */
+  --pill-review: #8fb8e0;
+  --pill-done: #9fd3b8;
+  /* Award tiers. Metal is always a gradient; the flat gold above is the accent. */
+  --gold-ink: #ecd497;
+  --gold-tile: rgba(236, 206, 128, 0.1);
+  --gold-ring: linear-gradient(120deg, #7a5c22 0%, #f0d894 20%, #9a7430 40%, #fff0c4 58%, #b08534 78%, #ecd08a 100%);
+  --gold-glow: radial-gradient(circle at 100% 0%, rgba(245, 222, 160, 0.15) 0%, rgba(245, 222, 160, 0) 55%);
+  --gold-g1: #fff3cc;
+  --gold-g2: #d9b766;
+  --gold-g3: #fbe9b4;
+  --gold-g4: #a8822f;
+  --diamond-ink: #bfe2f4;
+  --diamond-tile: rgba(140, 200, 232, 0.1);
+  --diamond-ring: linear-gradient(120deg, #34556a 0%, #bfe4f6 22%, #4f7f99 45%, #effaff 62%, #5b8fab 82%, #a9d3ea 100%);
+  --diamond-glow: radial-gradient(circle at 100% 0%, rgba(170, 215, 240, 0.15) 0%, rgba(170, 215, 240, 0) 55%);
+  --diamond-g1: #f1fbff;
+  --diamond-g2: #a9d6ee;
+  --diamond-g3: #e6f6fd;
+  --diamond-g4: #6ea2c0;
+  --silver-ink: #d5d9de;
+  --silver-tile: rgba(214, 220, 228, 0.08);
+  --silver-ring: linear-gradient(120deg, #4a4e54 0%, #b9bec5 22%, #646a72 45%, #d5d9de 62%, #6f757d 82%, #a9aeb5 100%);
+  --silver-glow: radial-gradient(circle at 100% 0%, rgba(230, 234, 240, 0.11) 0%, rgba(230, 234, 240, 0) 55%);
+  --silver-g1: #d5d9de;
+  --silver-g2: #a3a9b1;
+  --silver-g3: #c3c8ce;
+  --silver-g4: #737a83;
+  --mascot-shadow: drop-shadow(0 6px 16px rgba(226, 180, 76, 0.16)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
 }
 
 [data-theme='light'] {
@@ -73,6 +103,34 @@
   --hl-title: #2f6aa3;
   --hl-attr: #a23e62;
   --hl-meta: #6f604f;
+  --warn: #b45309;
+  --pill-review: #2c6280;
+  --pill-done: #2f6b4f;
+  --gold-ink: #7e5c12;
+  --gold-tile: #fbf2da;
+  --gold-ring: linear-gradient(120deg, #eed9a0 0%, #c49a3e 30%, #f5e6b8 55%, #b88e33 80%, #ead49a 100%);
+  --gold-glow: radial-gradient(circle at 100% 0%, rgba(226, 190, 98, 0.26) 0%, rgba(226, 190, 98, 0) 55%);
+  --gold-g1: #f7e7b5;
+  --gold-g2: #c79a3c;
+  --gold-g3: #fdf3d2;
+  --gold-g4: #a97d26;
+  --diamond-ink: #2c6280;
+  --diamond-tile: #e8f4fa;
+  --diamond-ring: linear-gradient(120deg, #cfe8f4 0%, #8ec1da 30%, #eaf6fc 55%, #7fb3ce 80%, #cfe8f4 100%);
+  --diamond-glow: radial-gradient(circle at 100% 0%, rgba(140, 196, 224, 0.24) 0%, rgba(140, 196, 224, 0) 55%);
+  --diamond-g1: #eaf6fc;
+  --diamond-g2: #8fc2dc;
+  --diamond-g3: #f3fafd;
+  --diamond-g4: #5e97b6;
+  --silver-ink: #545c67;
+  --silver-tile: #eff1f4;
+  --silver-ring: linear-gradient(120deg, #e1e4e8 0%, #a9b0ba 30%, #f2f3f5 55%, #9aa2ad 80%, #e1e4e8 100%);
+  --silver-glow: radial-gradient(circle at 100% 0%, rgba(170, 178, 189, 0.22) 0%, rgba(170, 178, 189, 0) 55%);
+  --silver-g1: #f6f7f9;
+  --silver-g2: #b4bac3;
+  --silver-g3: #fbfbfc;
+  --silver-g4: #8c939d;
+  --mascot-shadow: drop-shadow(0 4px 10px rgba(43, 33, 24, 0.18));
 }
 
 @theme inline {
@@ -93,6 +151,9 @@
   --color-code-bg: var(--code-bg);
   --color-code-inline: var(--code-inline);
   --color-danger: var(--danger);
+  --color-warn: var(--warn);
+  --color-pill-review: var(--pill-review);
+  --color-pill-done: var(--pill-done);
   --color-cat-paper: var(--cat-paper);
   --color-cat-notes: var(--cat-notes);
   --color-cat-reading: var(--cat-reading);
@@ -133,4 +194,76 @@ body {
   --color-accent-fg: var(--accent-ink);
   --md-editor-background-color: var(--surface);
   --md-editor-box-shadow-color: var(--line);
+}
+
+/* ---- Award tiers (see src/components/Tiers.tsx) ---- */
+.tier-gold {
+  --t-ink: var(--gold-ink);
+  --t-tile: var(--gold-tile);
+  --t-ring: var(--gold-ring);
+  --t-glow: var(--gold-glow);
+}
+.tier-diamond {
+  --t-ink: var(--diamond-ink);
+  --t-tile: var(--diamond-tile);
+  --t-ring: var(--diamond-ring);
+  --t-glow: var(--diamond-glow);
+}
+.tier-silver {
+  --t-ink: var(--silver-ink);
+  --t-tile: var(--silver-tile);
+  --t-ring: var(--silver-ring);
+  --t-glow: var(--silver-glow);
+}
+
+/* A surface card with a thin metallic ring and a faint corner glow. */
+.foil-card {
+  position: relative;
+  overflow: hidden;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--surface), var(--surface)) padding-box,
+    var(--t-ring) border-box;
+}
+.foil-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--t-glow);
+  pointer-events: none;
+}
+.foil-card > * {
+  position: relative;
+}
+.gem-tile {
+  background: var(--t-tile);
+}
+.gem path {
+  stroke: var(--t-ink);
+  stroke-linejoin: round;
+}
+.gem .g {
+  stroke-width: 1.6;
+}
+.gem .f {
+  fill: none;
+  stroke-width: 1.1;
+  opacity: 0.75;
+}
+.tier-gold .gem .g,
+.gem.tier-gold .g {
+  fill: url(#gem-gold);
+}
+.tier-diamond .gem .g,
+.gem.tier-diamond .g {
+  fill: url(#gem-diamond);
+}
+.tier-silver .gem .g,
+.gem.tier-silver .g {
+  fill: url(#gem-silver);
+}
+
+/* Roland, the site's mascot: a sticker that lifts off the page. */
+.mascot {
+  filter: var(--mascot-shadow);
 }

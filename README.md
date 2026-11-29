@@ -8,7 +8,7 @@
 
 ## Description
 
-This is the source code for NgJaBach Blog, a personal blog of [**_Nguyễn Gia Bách_**](https://github.com/NgJaBach). The blog serves as a platform for sharing knowledge and insights about AI, machine learning, programming, and emerging technologies.
+This is the source code for [**_Nguyễn Gia Bách_**](https://github.com/NgJaBach)'s academic site: research, publications, projects, honors and CV, with a blog for longer write-ups.
 
 ## Tech Stack
 
@@ -86,14 +86,19 @@ npm start        # serve the production build
 
 ## Editing Content and Theme
 
-- **Your info** (profile, news, publications, CV, projects, links): edit it in **Admin → Site content**. It is stored in MongoDB, so it survives every code update. Any empty list hides its section.
+- **Your info** (profile, recent updates, publications, CV, awards, projects, links): edit it in **Admin → Site content**. It is stored in MongoDB, so it survives every code update. Any empty list hides its section.
   - The forms and the server-side checks are both generated from `src/lib/site/schema.ts`. To add a field, add it there.
-  - `src/lib/site/defaults.ts` is the built-in fallback. It is shown for sections never saved in the admin, or if the database is unreachable.
+  - `src/lib/site/defaults.ts` is the built-in content. It is shown for sections never saved in the admin, or if the database is unreachable. The admin form starts from it, so saving a section once copies it into the database.
+  - **Placeholders:** write `[placeholder]` or `[placeholder: what is missing]` for a fact you will fill in later. The public site never shows it: the fragment is removed, and an entry whose title is only a placeholder is left out. The admin flags each one in amber and counts them per section.
+  - **Award tiers:** each award can be gold, diamond or silver (or none). In the "University & research" group, gold and diamond show as cards with a metal ring; everything else is a row, silver with a small gem. Gold and diamond awards also appear as Home highlights. Criteria: gold = first place at national or international level; diamond = national stage (second place, national final, olympiad prize); silver = university, city or regional prize, or a top-10 place.
+  - **Home:** the status line (Profile → Status line) sits above your name; Recent updates shows the latest five, with "Show all" for the rest.
 - **Images and PDFs**: **Admin → Media** (or "Insert image / file" in the post editor). Files are stored in MongoDB, max 4 MB each; big photos are shrunk in the browser first.
 - **Drafts**: new posts start as drafts. Only the logged-in admin can see or preview them until you press Publish.
 - **Blog categories:** `src/lib/categories.ts` (keep the slugs in sync with `src/lib/validate.js`).
 - **Colours:** the dark (default) and light themes are CSS variables at the top of `src/styles/globals.css`. Use the token classes (`bg-bg`, `text-ink`, `border-line`, `bg-accent`, …) instead of raw colours so both themes stay in sync.
-- **Photo:** `public/img/ngjabach.jpg`.
+- **Photo:** `public/img/ngjabach.jpg`, or upload one in Admin → Media and pick it in Profile → Photo.
+- **Mascot (Roland):** `public/img/roland/` and the icons in `public/` (`favicon.ico`, `icon-32.png`, `icon-192.png`, `apple-touch-icon.png`), all cut from one source image. Used in the navbar logo and the 404 page (`src/components/Mascot.tsx`).
+- **Blog:** `/blog` and the posts still work but are not in the menu. Link a post from Recent updates or a project instead.
 
 ## Making Changes
 

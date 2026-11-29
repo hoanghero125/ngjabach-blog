@@ -1,6 +1,7 @@
 import Head from 'next/head';
 import ProfileSidebar from '@/components/ProfileSidebar';
-import { Motes, PageTitle, SectionHeading, SidebarLayout } from '@/components/Blocks';
+import { Authors, Motes, PageTitle, SectionHeading, SidebarLayout, StatusPill } from '@/components/Blocks';
+import { AwardsByGroup } from '@/components/Tiers';
 import type { GetStaticProps } from 'next';
 import { useSite } from '@/context/SiteContext';
 import { loadSiteForPage } from '@/lib/site/load';
@@ -9,15 +10,15 @@ import type { RowEntry, TimelineEntry } from '@/lib/site/schema';
 function Entries({ items }: { items: TimelineEntry[] }) {
   return (
     <div>
-      {items.map((item) => (
-        <div key={item.title + item.org} className="grid gap-x-6 gap-y-1 border-b border-dashed border-line py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto]">
+      {items.map((item, i) => (
+        <div key={`${item.title}|${item.org}|${i}`} className="grid gap-x-6 gap-y-1 border-b border-dashed border-line py-3.5 last:border-b-0 sm:grid-cols-[minmax(0,1fr)_auto]">
           <div>
             <p className="m-0 font-bold">{item.title}</p>
             <p className="m-0 mt-0.5 text-sm text-muted">{item.org}</p>
             {item.details && item.details.length > 0 && (
               <ul className="mb-0 mt-2 list-disc pl-[18px] text-sm leading-relaxed text-muted">
-                {item.details.map((d) => (
-                  <li key={d}>{d}</li>
+                {item.details.map((d, j) => (
+                  <li key={`${d}-${j}`}>{d}</li>
                 ))}
               </ul>
             )}
@@ -35,13 +36,13 @@ function Entries({ items }: { items: TimelineEntry[] }) {
 function Rows({ items }: { items: RowEntry[] }) {
   return (
     <ul>
-      {items.map((item) => (
-        <li key={item.title + item.year} className="grid grid-cols-[minmax(0,1fr)_auto] gap-6 border-b border-dashed border-line py-3 text-[15px] last:border-b-0">
-          <span>
-            <strong>{item.title}</strong>
+      {items.map((item, i) => (
+        <li key={`${item.title}|${item.detail}|${i}`} className="grid grid-cols-[minmax(0,1fr)_auto] gap-6 border-b border-dashed border-line py-2.5 text-[15px] last:border-b-0">
+          <span className="text-muted">
+            <strong className="text-ink">{item.title}</strong>
             {item.detail && <>, {item.detail}</>}
           </span>
-          <span className="font-semibold text-accent-ink">{item.year}</span>
+          <span className="whitespace-nowrap text-[13px] font-semibold tabular-nums text-faint">{item.year}</span>
         </li>
       ))}
     </ul>
@@ -69,11 +70,13 @@ export default function CV() {
       <SidebarLayout
         sidebar={
           <ProfileSidebar showLinks={false} onCvPage>
-            <p className="m-0 text-sm text-muted">
-              <a href={`mailto:${profile.email}`} className="text-ink hover:text-accent-ink">
-                {profile.email}
-              </a>
-            </p>
+            {profile.email && (
+              <p className="m-0 break-all text-sm text-muted">
+                <a href={`mailto:${profile.email}`} className="text-ink hover:text-accent-ink">
+                  {profile.email}
+                </a>
+              </p>
+            )}
             <nav aria-label="CV sections" className="hidden flex-col border-l-2 border-line pl-3 text-sm lg:flex">
               {sections.map((s) => (
                 <a key={s.id} href={`#${s.id}`} className="flex min-h-[34px] items-center text-muted hover:text-ink">
@@ -110,18 +113,19 @@ export default function CV() {
         {publications.length > 0 && (
           <section id="publications" aria-labelledby="pu-h">
             <SectionHeading id="pu-h">Publications</SectionHeading>
-            <ol className="mt-3 list-decimal pl-[22px] text-sm leading-relaxed text-muted">
-              {publications.map((pub) => (
-                <li key={pub.title} className="mb-2">
-                  {pub.authors.map((author, i) => (
-                    <span key={author}>
-                      {author === profile.authorName ? <strong className="text-ink">{author}</strong> : author}
-                      {i < pub.authors.length - 1 ? ', ' : '. '}
-                    </span>
-                  ))}
-                  <span className="text-ink">{pub.title}.</span>{' '}
-                  {(pub.venue || pub.status) && <em className="text-accent-ink">{[pub.venue, pub.status].filter(Boolean).join(', ')}, </em>}
+            <ol className="mt-3 list-decimal pl-[22px] text-sm leading-relaxed text-muted marker:text-faint">
+              {publications.map((pub, i) => (
+                <li key={`${pub.title}|${i}`} className="mb-3 pl-1">
+                  {pub.authors.length > 0 && <Authors authors={pub.authors} end=". " />}
+                  <span className="font-semibold text-ink">{pub.title}.</span>{' '}
+                  {pub.venue && <em className="text-accent-ink">{pub.venue}, </em>}
                   {pub.year}.
+                  {(pub.status || pub.authorNote) && (
+                    <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                      {pub.status && <StatusPill status={pub.status} />}
+                      {pub.authorNote && <span className="text-[13px] text-faint">{pub.authorNote}</span>}
+                    </span>
+                  )}
                 </li>
               ))}
             </ol>
@@ -131,7 +135,7 @@ export default function CV() {
         {awards.length > 0 && (
           <section id="awards" aria-labelledby="aw-h">
             <SectionHeading id="aw-h">Honors &amp; awards</SectionHeading>
-            <Rows items={awards} />
+            <AwardsByGroup awards={awards} />
           </section>
         )}
 
@@ -146,8 +150,8 @@ export default function CV() {
           <section id="skills" aria-labelledby="sk-h">
             <SectionHeading id="sk-h">Skills</SectionHeading>
             <div className="grid grid-cols-[minmax(0,1fr)] items-baseline gap-x-4 gap-y-2.5 pt-2 text-[15px] sm:grid-cols-[150px_minmax(0,1fr)]">
-              {skills.map((group) => (
-                <div key={group.group} className="contents">
+              {skills.map((group, i) => (
+                <div key={`${group.group}|${i}`} className="contents">
                   <span className="font-semibold text-faint">{group.group}</span>
                   <ul className="flex flex-wrap gap-1.5">
                     {group.items.map((item) => (

@@ -7,7 +7,6 @@ export default function Document({ locale }: DocumentProps) {
         {/* Sets the saved theme before first paint (see public/theme-init.js). */}
         {/* eslint-disable-next-line @next/next/no-sync-scripts */}
         <script src="/theme-init.js" />
-        <meta name="description" content="Nguyễn Gia Bách: Computer Science at HUST, researcher at the Business AI Lab (NEU). Research, publications, projects and CV." />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link

@@ -3,6 +3,7 @@
 import dbConnect from '@/lib/db';
 import SiteContentModel from '@/lib/models/SiteContent';
 import { DEFAULT_SITE } from './defaults';
+import { localizeSite, Locale } from './localize';
 import { publicSite } from './public';
 import { SECTION_KEYS, SiteContent } from './schema';
 import { validateSection } from './validate';
@@ -34,21 +35,22 @@ export async function getSiteContent(): Promise<SiteContent> {
 }
 
 /**
- * For getStaticProps: the public view (placeholders removed). At build time an unreachable database falls back to
+ * For getStaticProps: the public view in one language (placeholders removed). At build time an unreachable database falls back to
  * the defaults (the page refreshes itself later). At runtime it throws, so
  * Next.js keeps serving the last good version of the page instead.
  */
-export async function loadSiteForPage(): Promise<SiteContent> {
+export async function loadSiteForPage(locale: Locale = 'en'): Promise<SiteContent> {
   try {
-    return publicSite(await getSiteContent());
+    return publicSite(localizeSite(await getSiteContent(), locale));
   } catch (err) {
     if (process.env.NEXT_PHASE === 'phase-production-build') {
       console.warn('Site content unavailable during build, using defaults.');
-      return publicSite(mergeWithDefaults(null));
+      return publicSite(localizeSite(mergeWithDefaults(null), locale));
     }
     throw err;
   }
 }
 
-/** Pages that show site content, refreshed right after an admin save. */
-export const SITE_PAGES = ['/', '/research', '/projects', '/cv'];
+/** Pages that show site content, refreshed right after an admin save (English and /vi). */
+const BASE_PAGES = ['/', '/research', '/projects', '/cv'];
+export const SITE_PAGES = [...BASE_PAGES, ...BASE_PAGES.map((p) => (p === '/' ? '/vi' : `/vi${p}`))];

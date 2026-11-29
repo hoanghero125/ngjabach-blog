@@ -7,6 +7,7 @@ import ReactMarkdown from 'react-markdown';
 import { Copy } from 'lucide-react';
 import { CategoryTag, formatDate } from '@/components/Blocks';
 import { useSite } from '@/context/SiteContext';
+import { useT } from '@/lib/i18n';
 import { findCategory } from '@/lib/categories';
 import { markdownComponents, rehypePlugins, remarkPlugins } from '@/lib/markdown';
 import { excerpt, readingTime, stripComments } from '@/lib/text';
@@ -30,6 +31,7 @@ interface TocItem {
 }
 
 export default function BlogPost() {
+  const t = useT();
   const { profile } = useSite();
   const router = useRouter();
   const { slug } = router.query;
@@ -121,9 +123,12 @@ export default function BlogPost() {
         </div>
       ) : !blog ? (
         <div className="mx-auto flex w-full max-w-[720px] flex-col gap-3 px-6 py-16">
-          <h1 className="font-display text-3xl font-semibold">Post not found</h1>
+          <h1 className="font-display text-3xl font-semibold">{t('post.notFound')}</h1>
           <p className="text-muted">
-            This post may have moved. <Link href="/blog" className="font-semibold text-accent-ink hover:underline">Browse all posts</Link>
+            {t('post.moved')}{' '}
+            <Link href="/blog" className="font-semibold text-accent-ink hover:underline">
+              {t('post.browse')}
+            </Link>
           </p>
         </div>
       ) : (
@@ -136,25 +141,25 @@ export default function BlogPost() {
           <article className="min-w-0 max-w-[720px] flex-1">
             {blog.published === false && (
               <p role="status" className="mb-5 rounded-xl border border-accent/50 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent-ink">
-                Draft preview — only you can see this post until it is published.
+                {t('post.draft')}
               </p>
             )}
-            <nav aria-label="Breadcrumb" className="mb-3.5 text-sm text-faint">
+            <nav aria-label={t('post.breadcrumb')} className="mb-3.5 text-sm text-faint">
               <Link href="/blog" className="font-semibold text-accent-ink hover:underline">
-                Blog
+                {t('blog.title')}
               </Link>
               {category && (
                 <>
                   {' '}
-                  <span aria-hidden="true">/</span> {category.label}
+                  <span aria-hidden="true">/</span> {t.value(category.label)}
                 </>
               )}
             </nav>
             <h1 className="soft m-0 font-display text-[34px] font-semibold leading-tight md:text-[40px]">{blog.title}</h1>
             <div className="mt-3.5 flex flex-wrap items-center gap-2.5 text-sm text-faint">
-              <span>{formatDate(blog.publishedAt || blog.createdAt, { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+              <span>{formatDate(blog.publishedAt || blog.createdAt, { month: 'long', day: 'numeric', year: 'numeric' }, t.locale)}</span>
               <span aria-hidden="true">·</span>
-              <span>{readingTime(blog.content)} min read</span>
+              <span>{t('post.minRead', { n: readingTime(blog.content) })}</span>
               {category && (
                 <span className="rounded-full bg-chip px-2.5 py-0.5 text-xs font-bold text-ink">
                   <CategoryTag slug={blog.category} />
@@ -171,7 +176,7 @@ export default function BlogPost() {
                 className="ml-auto inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold text-muted hover:bg-chip hover:text-ink"
               >
                 <Copy className="h-3.5 w-3.5" />
-                {copied ? 'Link copied' : 'Copy link'}
+                {copied ? t('post.copied') : t('post.copy')}
               </button>
             </div>
 
@@ -181,7 +186,7 @@ export default function BlogPost() {
               </ReactMarkdown>
             </div>
 
-            <aside aria-label="About the author" className="mt-10 flex items-center gap-4 rounded-[20px] border border-line bg-surface p-4">
+            <aside aria-label={t('post.aboutAuthor')} className="mt-10 flex items-center gap-4 rounded-[20px] border border-line bg-surface p-4">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={profile.photo} alt="" className="h-16 w-16 rounded-[18px] border-2 border-accent object-cover" />
               <div className="min-w-0">
@@ -189,17 +194,17 @@ export default function BlogPost() {
                 <p className="m-0 mt-0.5 text-sm text-muted">
                   {profile.roles.join(' · ')}.{' '}
                   <Link href="/" className="font-semibold text-accent-ink hover:underline">
-                    About me
+                    {t('post.aboutMe')}
                   </Link>
                 </p>
               </div>
             </aside>
 
             {(neighbours.prev || neighbours.next) && (
-              <nav aria-label="More posts" className="mt-4 grid gap-3 sm:grid-cols-2">
+              <nav aria-label={t('post.more')} className="mt-4 grid gap-3 sm:grid-cols-2">
                 {neighbours.prev ? (
                   <Link href={`/post/${neighbours.prev.slug}`} className="flex flex-col gap-1 rounded-2xl border border-line p-4 text-ink hover:border-accent">
-                    <span className="text-[13px] text-faint">Previous</span>
+                    <span className="text-[13px] text-faint">{t('post.previous')}</span>
                     <span className="font-bold">{neighbours.prev.title}</span>
                   </Link>
                 ) : (
@@ -207,7 +212,7 @@ export default function BlogPost() {
                 )}
                 {neighbours.next && (
                   <Link href={`/post/${neighbours.next.slug}`} className="flex flex-col gap-1 rounded-2xl border border-line p-4 text-right text-ink hover:border-accent">
-                    <span className="text-[13px] text-faint">Next</span>
+                    <span className="text-[13px] text-faint">{t('post.next')}</span>
                     <span className="font-bold">{neighbours.next.title}</span>
                   </Link>
                 )}
@@ -216,8 +221,8 @@ export default function BlogPost() {
           </article>
 
           {toc.length > 1 && (
-            <nav aria-label="On this page" className="sticky top-6 hidden max-h-[calc(100vh-3rem)] w-[220px] shrink-0 self-start overflow-y-auto text-sm xl:block">
-              <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">On this page</p>
+            <nav aria-label={t('post.onThisPage')} className="sticky top-6 hidden max-h-[calc(100vh-3rem)] w-[220px] shrink-0 self-start overflow-y-auto text-sm xl:block">
+              <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">{t('post.onThisPage')}</p>
               <ol className="flex flex-col border-l-2 border-line">
                 {toc.map((item) => (
                   <li key={item.id}>

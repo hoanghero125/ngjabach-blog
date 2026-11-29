@@ -5,8 +5,10 @@ import { Motes, PageTitle, PostRow } from '@/components/Blocks';
 import { useSite } from '@/context/SiteContext';
 import { CATEGORIES } from '@/lib/categories';
 import { usePosts } from '@/lib/usePosts';
+import { useT } from '@/lib/i18n';
 
 export default function BlogPage() {
+  const t = useT();
   const { profile } = useSite();
   const { posts, status } = usePosts();
   const [query, setQuery] = useState('');
@@ -49,14 +51,14 @@ export default function BlogPage() {
   return (
     <>
       <Head>
-        <title>Blog · {profile.name}</title>
+        <title>{`${t('blog.title')} · ${profile.name}`}</title>
       </Head>
       <Motes />
       <div className="relative mx-auto grid w-full max-w-[1200px] gap-10 px-6 pb-16 pt-10 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-12">
-        <aside aria-label="Filter posts" className="flex flex-col gap-5 lg:sticky lg:top-6 lg:self-start">
+        <aside aria-label={t('blog.filter')} className="flex flex-col gap-5 lg:sticky lg:top-6 lg:self-start">
           <div className="flex flex-col gap-1.5">
             <label htmlFor="post-search" className="text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">
-              Search
+              {t('blog.search')}
             </label>
             <div className="relative">
               <Search aria-hidden="true" className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-faint" />
@@ -65,36 +67,34 @@ export default function BlogPage() {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Title or tag"
+                placeholder={t('blog.searchPlaceholder')}
                 className="h-11 w-full rounded-[14px] border border-line bg-surface pl-9 pr-3 text-sm text-ink placeholder:text-faint focus:border-accent focus:outline-none"
               />
             </div>
           </div>
-          <div className="flex flex-col gap-0.5" role="group" aria-label="Categories">
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">Categories</p>
-            {filterButton('all', 'All posts')}
-            {CATEGORIES.map((c) => filterButton(c.slug, c.label, c.dot))}
+          <div className="flex flex-col gap-0.5" role="group" aria-label={t('blog.categories')}>
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">{t('blog.categories')}</p>
+            {filterButton('all', t('blog.allPosts'))}
+            {CATEGORIES.map((c) => filterButton(c.slug, t.value(c.label), c.dot))}
           </div>
         </aside>
 
         <div className="flex min-w-0 flex-col gap-6">
           <div className="flex flex-col gap-2">
-            <PageTitle>Blog</PageTitle>
-            <p className="m-0 text-base leading-relaxed text-muted">
-              Write-ups of my papers, notes on machine learning, and things I learn along the way.
-            </p>
+            <PageTitle>{t('blog.title')}</PageTitle>
+            <p className="m-0 text-base leading-relaxed text-muted">{t('blog.intro')}</p>
           </div>
 
           {status === 'loading' ? (
-            <ul aria-busy="true" aria-label="Loading posts" className="flex flex-col gap-3">
+            <ul aria-busy="true" aria-label={t('blog.loading')} className="flex flex-col gap-3">
               {[0, 1, 2, 3].map((i) => (
                 <li key={i} className="h-14 animate-pulse rounded-xl bg-surface" />
               ))}
             </ul>
           ) : status === 'error' ? (
-            <p className="text-muted">Posts could not be loaded right now. Please refresh in a moment.</p>
+            <p className="text-muted">{t('blog.error')}</p>
           ) : byYear.length === 0 ? (
-            <p className="text-muted">{posts.length === 0 ? 'No posts yet.' : 'No posts match this search.'}</p>
+            <p className="text-muted">{posts.length === 0 ? t('blog.empty') : t('blog.noMatch')}</p>
           ) : (
             byYear.map(([year, items]) => (
               <section key={year} aria-labelledby={`y-${year}`}>

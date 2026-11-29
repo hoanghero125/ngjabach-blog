@@ -3,6 +3,8 @@ import { ReactNode } from 'react';
 import type { Publication } from '@/lib/site/schema';
 import { useSite } from '@/context/SiteContext';
 import { findCategory } from '@/lib/categories';
+import { dateLocale, useT } from '@/lib/i18n';
+import type { Locale } from '@/lib/site/localize';
 
 /** Page container: sidebar + content on wide screens, stacked on phones. */
 export function SidebarLayout({ sidebar, children }: { sidebar: ReactNode; children: ReactNode }) {
@@ -19,15 +21,15 @@ export function PageTitle({ children }: { children: ReactNode }) {
 }
 
 /** Section title over a thin rule with a short gold segment, like a bookmark ribbon. */
-export function SectionHeading({ id, children, action }: { id: string; children: ReactNode; action?: ReactNode }) {
+export function SectionHeading({ id, children, action, dense = false }: { id: string; children: ReactNode; action?: ReactNode; dense?: boolean }) {
   return (
-    <div className="relative mb-2 flex items-baseline justify-between gap-3 pb-2">
-      <h2 id={id} className="soft m-0 font-display text-[22px] font-semibold">
+    <div className={`relative flex items-baseline justify-between gap-3 ${dense ? 'mb-1.5 pb-1.5' : 'mb-2 pb-2'}`}>
+      <h2 id={id} className={`soft m-0 font-display font-semibold ${dense ? 'text-[19px]' : 'text-[22px]'}`}>
         {children}
       </h2>
       {action}
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-line" />
-      <span aria-hidden="true" className="absolute bottom-0 left-0 h-[2px] w-12 rounded-full bg-accent" />
+      <span aria-hidden="true" className={`absolute bottom-0 left-0 h-[2px] rounded-full bg-accent ${dense ? 'w-10' : 'w-12'}`} />
     </div>
   );
 }
@@ -53,12 +55,13 @@ export function Motes() {
 }
 
 export function CategoryTag({ slug, short = true }: { slug?: string | null; short?: boolean }) {
+  const t = useT();
   const category = findCategory(slug);
   if (!category) return null;
   return (
     <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
       <span aria-hidden="true" className={`h-2 w-2 rounded-full ${category.dot}`} />
-      {short ? category.short : category.label}
+      {t.value(short ? category.short : category.label)}
     </span>
   );
 }
@@ -73,11 +76,12 @@ export interface PostSummary {
   minutes: number;
 }
 
-export const formatDate = (iso: string, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) =>
-  new Date(iso).toLocaleDateString('en-US', opts);
+export const formatDate = (iso: string, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }, locale: Locale = 'en') =>
+  new Date(iso).toLocaleDateString(dateLocale(locale), opts);
 
 /** One compact post row (title, one-line summary, category, date or length). */
 export function PostRow({ post, showDate = 'right' }: { post: PostSummary; showDate?: 'left' | 'right' }) {
+  const t = useT();
   return (
     <li className="border-b border-line last:border-b-0">
       <Link
@@ -87,7 +91,7 @@ export function PostRow({ post, showDate = 'right' }: { post: PostSummary; showD
         }`}
       >
         {showDate === 'left' && (
-          <span className="text-sm tabular-nums text-faint">{formatDate(post.createdAt, { month: 'short', day: 'numeric' })}</span>
+          <span className="text-sm tabular-nums text-faint">{formatDate(post.createdAt, { month: 'short', day: 'numeric' }, t.locale)}</span>
         )}
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-[17px] font-bold group-hover:text-accent-ink">{post.title}</span>
@@ -96,75 +100,110 @@ export function PostRow({ post, showDate = 'right' }: { post: PostSummary; showD
         <span className={`flex items-center gap-2 text-[13px] text-faint ${showDate === 'left' ? 'col-start-2 sm:col-start-auto' : ''}`}>
           <CategoryTag slug={post.category} />
           {post.category && <span aria-hidden="true">·</span>}
-          {showDate === 'right' ? formatDate(post.createdAt) : `${post.minutes} min`}
+          {showDate === 'right' ? formatDate(post.createdAt, undefined, t.locale) : t('post.minRead', { n: post.minutes })}
         </span>
       </Link>
     </li>
   );
 }
 
-/** True if an author entry is the site owner (ignores marks such as * or †). */
-export const isOwnName = (author: string, ownName: string) => !!ownName && author.replace(/[\s*†‡§¶]+$/u, '') === ownName;
+// ---- Publications: one format everywhere ----
+// Title; authors (the owner in bold, co-first authors marked *); venue and
+// year, with a "* Co-first authors" footnote when marked; then the brief.
 
-/** An author list with the owner's name in bold. */
+const CO_FIRST = /\*\s*$/;
+const bareName = (author: string) => author.replace(/[\s*†‡§¶]+$/u, '');
+
+/** True if an author entry is the site owner (ignores marks such as * or †). */
+export const isOwnName = (author: string, ownName: string) => !!ownName && bareName(author) === ownName;
+
+/** An author list with the owner's name in bold and co-first marks as superscript. */
 export function Authors({ authors, end = '' }: { authors: string[]; end?: string }) {
   const { profile } = useSite();
   return (
     <>
-      {authors.map((author, i) => (
-        <span key={`${author}-${i}`}>
-          {isOwnName(author, profile.authorName) ? <strong className="text-ink">{author}</strong> : author}
-          {i < authors.length - 1 ? ', ' : end}
-        </span>
-      ))}
+      {authors.map((author, i) => {
+        const name = bareName(author);
+        const mark = CO_FIRST.test(author) ? <sup className="ml-px text-[0.8em]">*</sup> : null;
+        return (
+          <span key={`${author}-${i}`}>
+            {isOwnName(author, profile.authorName) ? (
+              <strong className="font-bold text-ink">
+                {name}
+                {mark}
+              </strong>
+            ) : (
+              <>
+                {name}
+                {mark}
+              </>
+            )}
+            {i < authors.length - 1 ? ', ' : end}
+          </span>
+        );
+      })}
     </>
   );
 }
 
-const pill =
+const linkPill =
   'inline-flex min-h-8 items-center rounded-full border border-line px-3 text-[13px] font-semibold text-ink transition-colors hover:border-accent hover:text-accent-ink';
 
-export function PublicationCard({ pub }: { pub: Publication }) {
+function PublicationLinks({ pub, dense }: { pub: Publication; dense: boolean }) {
+  if (pub.links.length === 0) return null;
+  const cls = dense ? 'font-semibold text-accent-ink hover:underline' : linkPill;
   return (
-    <article className="flex flex-col gap-1.5 rounded-[20px] border border-line bg-surface p-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
-        <h3 className="m-0 min-w-0 flex-1 text-[17px] font-bold leading-snug">{pub.title}</h3>
-        {pub.status && <StatusPill status={pub.status} />}
-      </div>
-      {pub.authors.length > 0 && (
-        <p className="m-0 text-sm leading-relaxed text-muted">
-          <Authors authors={pub.authors} />
-        </p>
+    <div className={`flex flex-wrap ${dense ? 'gap-3 pt-0.5 text-[12.5px]' : 'gap-1.5 pt-1'}`}>
+      {pub.links.map((link) =>
+        link.href.startsWith('/') ? (
+          <Link key={link.href} href={link.href} className={cls}>
+            {link.label}
+          </Link>
+        ) : (
+          <a key={link.href} href={link.href} target="_blank" rel="noopener noreferrer" className={cls}>
+            {link.label}
+          </a>
+        )
       )}
-      {(pub.venue || pub.authorNote) && (
-        <p className="m-0 text-sm">
-          {pub.venue && <em className="text-accent-ink">{pub.venue}</em>}
-          {pub.venue && pub.authorNote && <span className="text-faint"> · </span>}
-          {pub.authorNote && <span className="text-faint">{pub.authorNote}</span>}
-        </p>
-      )}
-      {pub.summary && <p className="m-0 text-sm leading-relaxed text-muted">{pub.summary}</p>}
-      {pub.links.length > 0 && (
-        <div className="flex flex-wrap gap-1.5 pt-1">
-          {pub.links.map((link) =>
-            link.href.startsWith('/') ? (
-              <Link key={link.label} href={link.href} className={pill}>
-                {link.label}
-              </Link>
-            ) : (
-              <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className={pill}>
-                {link.label}
-              </a>
-            )
-          )}
-        </div>
-      )}
-    </article>
+    </div>
   );
 }
 
-/** A small status label: Under review, In progress, Published, Shipped. */
+/** A publication: `card` on Home and Research, `dense` on the CV. */
+export function PublicationItem({ pub, dense = false }: { pub: Publication; dense?: boolean }) {
+  const t = useT();
+  const coFirst = pub.authors.some((a) => CO_FIRST.test(a));
+  const Wrapper = dense ? 'div' : 'article';
+  return (
+    <Wrapper className={dense ? 'flex flex-col gap-1' : 'flex flex-col gap-1.5 rounded-[20px] border border-line bg-surface p-4'}>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <h3 className={`m-0 min-w-0 flex-1 font-bold leading-snug ${dense ? 'text-[14.5px] font-semibold' : 'text-[17px]'}`}>{pub.title}</h3>
+        {pub.status && <StatusPill status={pub.status} />}
+      </div>
+      {pub.authors.length > 0 && (
+        <p className={`m-0 leading-relaxed text-muted ${dense ? 'text-[13px]' : 'text-sm'}`}>
+          <Authors authors={pub.authors} />
+        </p>
+      )}
+      {(pub.venue || coFirst) && (
+        <p className={`m-0 flex flex-wrap items-baseline gap-x-3 ${dense ? 'text-[12.5px]' : 'text-[13.5px]'}`}>
+          {pub.venue && (
+            <em className="text-accent-ink">
+              {pub.venue}, {pub.year}
+            </em>
+          )}
+          {coFirst && <span className="text-faint">* {t('pub.coFirst')}</span>}
+        </p>
+      )}
+      {pub.summary && <p className={`m-0 leading-relaxed text-faint ${dense ? 'text-[12.5px]' : 'text-[13.5px]'}`}>{pub.summary}</p>}
+      <PublicationLinks pub={pub} dense={dense} />
+    </Wrapper>
+  );
+}
+
+/** A small status label: Under review, In progress, Accepted, Published, Shipped. */
 export function StatusPill({ status }: { status: string }) {
+  const t = useT();
   const tone =
     /review/i.test(status)
       ? 'border-pill-review/50 text-pill-review'
@@ -172,8 +211,29 @@ export function StatusPill({ status }: { status: string }) {
         ? 'border-accent/50 text-accent-ink'
         : 'border-pill-done/50 text-pill-done';
   return (
-    <span className={`inline-flex max-w-full items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase leading-snug tracking-[0.1em] ${tone}`}>
-      {status}
+    <span
+      className={`inline-flex max-w-full shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold uppercase leading-snug tracking-[0.1em] ${tone} ${
+        status.length <= 24 ? 'whitespace-nowrap' : ''
+      }`}
+    >
+      {t.value(status)}
     </span>
+  );
+}
+
+/**
+ * One CV entry, the same shape everywhere: title and date on the first line,
+ * the organisation (and place) under it, then the brief.
+ */
+export function Entry({ title, date, org, brief }: { title: string; date?: string; org?: string; brief?: string }) {
+  return (
+    <li className="border-b border-dashed border-line py-2.5 first:pt-1 last:border-b-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <p className="m-0 text-[14.5px] font-semibold leading-snug text-ink">{title}</p>
+        {date && <span className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-accent-ink">{date}</span>}
+      </div>
+      {org && <p className="m-0 mt-0.5 text-[13px] leading-snug text-muted">{org}</p>}
+      {brief && <p className="m-0 mt-1 text-[12.5px] leading-relaxed text-faint">{brief}</p>}
+    </li>
   );
 }

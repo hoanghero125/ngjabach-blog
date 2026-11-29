@@ -4,12 +4,13 @@ import SiteContentModel from '@/lib/models/SiteContent';
 import { getSessionUser, requireAuth } from '@/lib/auth';
 import { getSiteContent, SITE_PAGES } from '@/lib/site/load';
 import { publicSite } from '@/lib/site/public';
+import { localizeSite, toLocale } from '@/lib/site/localize';
 import { validateSection } from '@/lib/site/validate';
 import { DEFAULT_SITE } from '@/lib/site/defaults';
 import { SECTION_KEYS } from '@/lib/site/schema';
 
-// GET  /api/site                       -> all site content, placeholders removed (public)
-// GET  /api/site?raw=1                 -> as stored, placeholders kept (admin only)
+// GET  /api/site[?lang=vi]             -> all site content in one language, placeholders removed (public)
+// GET  /api/site?raw=1                 -> as stored, both languages, placeholders kept (admin only)
 // PUT  /api/site { section, data }     -> save one section (admin only)
 
 async function getSite(req: NextApiRequest, res: NextApiResponse) {
@@ -26,7 +27,8 @@ async function getSite(req: NextApiRequest, res: NextApiResponse) {
     if (!user) return res.status(401).json({ message: 'Not signed in' });
     raw = true;
   }
-  const view = (site: typeof DEFAULT_SITE) => (raw ? site : publicSite(site));
+  const locale = toLocale(req.query.lang);
+  const view = (site: typeof DEFAULT_SITE) => (raw ? site : publicSite(localizeSite(site, locale)));
   try {
     return res.status(200).json(view(await getSiteContent()));
   } catch (err) {

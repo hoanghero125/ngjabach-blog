@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ArrowDown, ArrowUp, FileText, Plus, Trash2 } from 'lucide-react';
 import type { Field } from '@/lib/site/schema';
-import { emptyItem } from '@/lib/site/schema';
+import { emptyItem, viKey } from '@/lib/site/schema';
 import { hasPlaceholder } from '@/lib/site/public';
 import MediaPicker from './MediaPicker';
 import { helpClass, iconButton, inputClass as baseInputClass, labelClass, secondaryButton } from './ui';
@@ -149,16 +149,37 @@ export function FieldInput({ field, value, onChange, idPrefix }: { field: Field;
   }
 }
 
-/** The fields of one object, laid out two per row where they are short. */
+/**
+ * The fields of one object, two per row where they are short. A translated
+ * field shows its English and Vietnamese inputs side by side (the Vietnamese
+ * one is optional: the /vi pages fall back to English).
+ */
 export function ObjectEditor({ fields, value, onChange, idPrefix }: { fields: Field[]; value: Item; onChange: (v: Item) => void; idPrefix: string }) {
   const wide = (f: Field) => ['textarea', 'lines', 'list', 'media'].includes(f.type);
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {fields.map((f) => (
-        <div key={f.key} className={wide(f) ? 'sm:col-span-2' : ''}>
-          <FieldInput field={f} value={value[f.key]} idPrefix={idPrefix} onChange={(v) => onChange({ ...value, [f.key]: v })} />
-        </div>
-      ))}
+      {fields.map((f) =>
+        f.translate ? (
+          <div key={f.key} className="grid gap-3 rounded-lg border border-dashed border-line p-3 sm:col-span-2 sm:grid-cols-2">
+            <FieldInput
+              field={{ ...f, label: `${f.label} · English` }}
+              value={value[f.key]}
+              idPrefix={idPrefix}
+              onChange={(v) => onChange({ ...value, [f.key]: v })}
+            />
+            <FieldInput
+              field={{ ...f, key: viKey(f.key), label: `${f.label} · Tiếng Việt`, required: false, help: undefined }}
+              value={value[viKey(f.key)]}
+              idPrefix={idPrefix}
+              onChange={(v) => onChange({ ...value, [viKey(f.key)]: v })}
+            />
+          </div>
+        ) : (
+          <div key={f.key} className={wide(f) ? 'sm:col-span-2' : ''}>
+            <FieldInput field={f} value={value[f.key]} idPrefix={idPrefix} onChange={(v) => onChange({ ...value, [f.key]: v })} />
+          </div>
+        )
+      )}
     </div>
   );
 }

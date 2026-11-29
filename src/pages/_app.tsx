@@ -1,8 +1,8 @@
 import type { AppProps } from 'next/app';
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
-import { GemDefs } from '@/components/Tiers';
 import { AuthProvider } from '@/context/AuthContext';
 import { ThemeProvider } from '@/context/ThemeContext';
 import { SiteProvider } from '@/context/SiteContext';
@@ -11,7 +11,14 @@ import 'katex/dist/katex.min.css';
 import '@uiw/react-markdown-preview/markdown.css';
 import '@uiw/react-md-editor/markdown-editor.css';
 
+const SITE = 'https://www.ngjabach.blog';
+
 export default function MyApp({ Component, pageProps }: AppProps) {
+  // The same page in each language, for search engines (asPath has no /vi prefix). A dynamic page
+  // (/post/[slug]) knows its real address only once the router is ready; the 404 page has none.
+  const router = useRouter();
+  const known = (router.isReady || !router.pathname.includes('[')) && !['/404', '/_error'].includes(router.pathname);
+  const path = (router.asPath.split(/[?#]/)[0] || '/').replace(/\/$/, '') || '';
   return (
     <ThemeProvider>
       <AuthProvider>
@@ -19,9 +26,11 @@ export default function MyApp({ Component, pageProps }: AppProps) {
         <Head>
           <title>Nguyễn Gia Bách</title>
           <meta name="viewport" content="width=device-width, initial-scale=1" />
+          {known && <link rel="alternate" hrefLang="en" href={`${SITE}${path || '/'}`} />}
+          {known && <link rel="alternate" hrefLang="vi" href={`${SITE}/vi${path}`} />}
+          {known && <link rel="alternate" hrefLang="x-default" href={`${SITE}${path || '/'}`} />}
         </Head>
         <div className="flex min-h-screen flex-col bg-bg text-ink">
-          <GemDefs />
           <Navbar />
           <main className="relative flex flex-grow flex-col">
             <Component {...pageProps} />

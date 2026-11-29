@@ -3,7 +3,8 @@ cream outline and a thin gold edge, plus the favicon set.
 
 usage: python scripts/make-mascot.py <source.jpg> <out_dir>
 needs: pip install numpy scipy pillow
-Writes roland-512.png, roland-256.png, roland-128.png (copy to public/img/roland/) and
+Writes roland-512.png, roland-256.png, roland-128.png, cursor-32.png, cursor-pointer-32.png
+(copy to public/img/roland/) and
 icon-32.png, icon-192.png, apple-touch-icon.png, favicon.ico (copy to public/).
 """
 import sys
@@ -81,4 +82,13 @@ head = big.crop((hx, by0 - 10, hx + hs, by0 - 10 + hs))
 for size, name in ((32, "icon-32.png"), (192, "icon-192.png"), (180, "apple-touch-icon.png")):
     head.resize((size, size), Image.LANCZOS).save(out / name, optimize=True)
 head.resize((64, 64), Image.LANCZOS).save(out / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+# Cursors (32 px is the size every browser accepts): the head, and a tilted head for links and buttons.
+def cursor(img, name):
+    c = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
+    c.alpha_composite(img.resize((30, 30), Image.LANCZOS), (1, 1))
+    c.save(out / name, optimize=True)
+
+
+cursor(head, "cursor-32.png")
+cursor(head.rotate(16, resample=Image.BICUBIC), "cursor-pointer-32.png")
 print("ok", side, [p.name for p in sorted(out.iterdir())])

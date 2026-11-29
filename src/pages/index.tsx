@@ -2,8 +2,10 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
 import ProfileSidebar from '@/components/ProfileSidebar';
-import { Motes, PageTitle, PublicationCard, SectionHeading, SidebarLayout, TextLink } from '@/components/Blocks';
-import { AwardCard, isCardTier } from '@/components/Tiers';
+import { Motes, PageTitle, PublicationItem, SectionHeading, SidebarLayout, TextLink } from '@/components/Blocks';
+import { AwardTile, isCardTier } from '@/components/Tiers';
+import { useT } from '@/lib/i18n';
+import { toLocale } from '@/lib/site/localize';
 import type { GetStaticProps } from 'next';
 import { useSite } from '@/context/SiteContext';
 import { loadSiteForPage } from '@/lib/site/load';
@@ -13,6 +15,7 @@ const UPDATES_SHOWN = 5;
 const HIGHLIGHTS_SHOWN = 3;
 
 export default function Home() {
+  const t = useT();
   const { profile, news, publications, awards } = useSite();
   const [showAll, setShowAll] = useState(false);
   const selected = publications.filter((p) => p.selected);
@@ -29,7 +32,7 @@ export default function Home() {
       </Head>
       <Motes />
       <SidebarLayout sidebar={<ProfileSidebar />}>
-        <section aria-label="About" className="flex flex-col gap-3">
+        <section aria-label={t('home.about')} className="flex flex-col gap-3">
           {profile.status && (
             <p className="m-0 inline-flex items-center gap-2.5 self-start rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-muted">
               <span aria-hidden="true" className="relative flex h-2 w-2">
@@ -50,7 +53,7 @@ export default function Home() {
             </p>
           ))}
           {profile.interests.length > 0 && (
-            <ul aria-label="Research interests" className="flex flex-wrap gap-2 pt-1">
+            <ul aria-label={t('home.interests')} className="flex flex-wrap gap-2 pt-1">
               {profile.interests.map((interest) => (
                 <li key={interest} className="rounded-full bg-chip px-3 py-1.5 text-[13px] font-semibold">
                   {interest}
@@ -73,16 +76,16 @@ export default function Home() {
                     aria-controls="news-list"
                     className="text-sm font-semibold text-accent-ink hover:underline"
                   >
-                    {showAll ? 'Show fewer' : `Show all (${news.length})`}
+                    {showAll ? t('home.showFewer') : t('home.showAll', { n: news.length })}
                   </button>
                 )
               }
             >
-              Recent updates
+              {t('home.updates')}
             </SectionHeading>
             <ul id="news-list" className="flex flex-col">
               {updates.map((item, i) => (
-                <li key={`${item.date}|${item.text}|${i}`} className="grid grid-cols-[84px_minmax(0,1fr)] gap-4 py-2 text-[15px] leading-relaxed">
+                <li key={`${item.date}|${item.text}|${i}`} className="grid grid-cols-[76px_minmax(0,1fr)] gap-4 py-2 text-[15px] leading-relaxed">
                   <span className="font-semibold tabular-nums text-accent-ink">{item.date}</span>
                   {item.href ? (
                     item.href.startsWith('/') ? (
@@ -105,12 +108,12 @@ export default function Home() {
 
         {selected.length > 0 && (
           <section aria-labelledby="pub-h">
-            <SectionHeading id="pub-h" action={<TextLink href="/research">All research</TextLink>}>
-              Selected publications
+            <SectionHeading id="pub-h" action={<TextLink href="/research">{t('home.allResearch')}</TextLink>}>
+              {t('home.selected')}
             </SectionHeading>
             <div className="flex flex-col gap-3 pt-2">
               {selected.map((pub, i) => (
-                <PublicationCard key={`${pub.title}|${i}`} pub={pub} />
+                <PublicationItem key={`${pub.title}|${i}`} pub={pub} />
               ))}
             </div>
           </section>
@@ -118,14 +121,14 @@ export default function Home() {
 
         {highlights.length > 0 && (
           <section aria-labelledby="hl-h">
-            <SectionHeading id="hl-h" action={<TextLink href="/cv#awards">All honors</TextLink>}>
-              Highlights
+            <SectionHeading id="hl-h" action={<TextLink href="/cv#awards">{t('home.allHonors')}</TextLink>}>
+              {t('home.highlights')}
             </SectionHeading>
             <div className="grid gap-3 pt-2 sm:grid-cols-2 xl:grid-cols-3">
               {highlights.map((award, i) => (
                 // With three, the first (the top tier) spans the row until there is room for three across.
                 <div key={`${award.title}|${award.detail}|${i}`} className={i === 0 && highlights.length === 3 ? 'sm:col-span-2 xl:col-span-1' : ''}>
-                  <AwardCard award={award} tile />
+                  <AwardTile award={award} />
                 </div>
               ))}
             </div>
@@ -138,7 +141,7 @@ export default function Home() {
 
 // Rendered on the server from Admin → Site content; refreshed right after
 // every admin save, and at least every 5 minutes.
-export const getStaticProps: GetStaticProps = async () => ({
-  props: { site: await loadSiteForPage() },
+export const getStaticProps: GetStaticProps = async ({ locale }) => ({
+  props: { site: await loadSiteForPage(toLocale(locale)) },
   revalidate: 300,
 });

@@ -18,13 +18,16 @@ export function PageTitle({ children }: { children: ReactNode }) {
   return <h1 className="soft m-0 font-display text-[34px] font-semibold leading-tight md:text-[38px]">{children}</h1>;
 }
 
+/** Section title over a thin rule with a short gold segment, like a bookmark ribbon. */
 export function SectionHeading({ id, children, action }: { id: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <div className="mb-2 flex items-baseline justify-between gap-3 border-b border-line pb-2">
-      <h2 id={id} className="m-0 font-display text-[22px] font-semibold">
+    <div className="relative mb-2 flex items-baseline justify-between gap-3 pb-2">
+      <h2 id={id} className="soft m-0 font-display text-[22px] font-semibold">
         {children}
       </h2>
       {action}
+      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-line" />
+      <span aria-hidden="true" className="absolute bottom-0 left-0 h-[2px] w-12 rounded-full bg-accent" />
     </div>
   );
 }
@@ -100,24 +103,45 @@ export function PostRow({ post, showDate = 'right' }: { post: PostSummary; showD
   );
 }
 
+/** True if an author entry is the site owner (ignores marks such as * or †). */
+export const isOwnName = (author: string, ownName: string) => !!ownName && author.replace(/[\s*†‡§¶]+$/u, '') === ownName;
+
+/** An author list with the owner's name in bold. */
+export function Authors({ authors, end = '' }: { authors: string[]; end?: string }) {
+  const { profile } = useSite();
+  return (
+    <>
+      {authors.map((author, i) => (
+        <span key={`${author}-${i}`}>
+          {isOwnName(author, profile.authorName) ? <strong className="text-ink">{author}</strong> : author}
+          {i < authors.length - 1 ? ', ' : end}
+        </span>
+      ))}
+    </>
+  );
+}
+
 const pill =
   'inline-flex min-h-8 items-center rounded-full border border-line px-3 text-[13px] font-semibold text-ink transition-colors hover:border-accent hover:text-accent-ink';
 
 export function PublicationCard({ pub }: { pub: Publication }) {
-  const { profile } = useSite();
   return (
     <article className="flex flex-col gap-1.5 rounded-[20px] border border-line bg-surface p-4">
-      <h3 className="m-0 text-[17px] font-bold leading-snug">{pub.title}</h3>
-      <p className="m-0 text-sm leading-relaxed text-muted">
-        {pub.authors.map((author, i) => (
-          <span key={author}>
-            {author === profile.authorName ? <strong className="text-ink">{author}</strong> : author}
-            {i < pub.authors.length - 1 ? ', ' : ''}
-          </span>
-        ))}
-      </p>
-      {(pub.venue || pub.status) && (
-        <p className="m-0 text-sm italic text-accent-ink">{[pub.venue, pub.status].filter(Boolean).join(' · ')}</p>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1">
+        <h3 className="m-0 min-w-0 flex-1 text-[17px] font-bold leading-snug">{pub.title}</h3>
+        {pub.status && <StatusPill status={pub.status} />}
+      </div>
+      {pub.authors.length > 0 && (
+        <p className="m-0 text-sm leading-relaxed text-muted">
+          <Authors authors={pub.authors} />
+        </p>
+      )}
+      {(pub.venue || pub.authorNote) && (
+        <p className="m-0 text-sm">
+          {pub.venue && <em className="text-accent-ink">{pub.venue}</em>}
+          {pub.venue && pub.authorNote && <span className="text-faint"> · </span>}
+          {pub.authorNote && <span className="text-faint">{pub.authorNote}</span>}
+        </p>
       )}
       {pub.summary && <p className="m-0 text-sm leading-relaxed text-muted">{pub.summary}</p>}
       {pub.links.length > 0 && (
@@ -136,5 +160,20 @@ export function PublicationCard({ pub }: { pub: Publication }) {
         </div>
       )}
     </article>
+  );
+}
+
+/** A small status label: Under review, In progress, Published, Shipped. */
+export function StatusPill({ status }: { status: string }) {
+  const tone =
+    /review/i.test(status)
+      ? 'border-pill-review/50 text-pill-review'
+      : /progress|prep/i.test(status)
+        ? 'border-accent/50 text-accent-ink'
+        : 'border-pill-done/50 text-pill-done';
+  return (
+    <span className={`inline-flex max-w-full items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase leading-snug tracking-[0.1em] ${tone}`}>
+      {status}
+    </span>
   );
 }

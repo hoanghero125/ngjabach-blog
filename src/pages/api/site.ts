@@ -1,22 +1,39 @@
 import type { NextApiRequest, NextApiResponse } from 'next';
 import dbConnect from '@/lib/db';
 import SiteContentModel from '@/lib/models/SiteContent';
-import { requireAuth } from '@/lib/auth';
+import { getSessionUser, requireAuth } from '@/lib/auth';
 import { getSiteContent, SITE_PAGES } from '@/lib/site/load';
+import { publicSite } from '@/lib/site/public';
 import { validateSection } from '@/lib/site/validate';
 import { DEFAULT_SITE } from '@/lib/site/defaults';
 import { SECTION_KEYS } from '@/lib/site/schema';
 
-// GET  /api/site                       -> all site content (public)
+// GET  /api/site                       -> all site content, placeholders removed (public)
+// GET  /api/site?raw=1                 -> as stored, placeholders kept (admin only)
 // PUT  /api/site { section, data }     -> save one section (admin only)
 
-async function getSite(_req: NextApiRequest, res: NextApiResponse) {
+async function getSite(req: NextApiRequest, res: NextApiResponse) {
   res.setHeader('Cache-Control', 'no-store');
+  let raw = false;
+  if (req.query.raw === '1') {
+    let user = null;
+    try {
+      user = await getSessionUser(req);
+    } catch (err) {
+      console.error('Session check failed:', err);
+      return res.status(503).json({ message: 'Server busy, please retry' });
+    }
+    if (!user) return res.status(401).json({ message: 'Not signed in' });
+    raw = true;
+  }
+  const view = (site: typeof DEFAULT_SITE) => (raw ? site : publicSite(site));
   try {
-    return res.status(200).json(await getSiteContent());
+    return res.status(200).json(view(await getSiteContent()));
   } catch (err) {
+    // The admin must never mistake the defaults for what is saved (saving them would overwrite it).
+    if (raw) return res.status(503).json({ message: 'Could not read the saved content, please retry' });
     console.error('Site content read failed, serving defaults:', err);
-    return res.status(200).json(DEFAULT_SITE);
+    return res.status(200).json(view(DEFAULT_SITE));
   }
 }
 

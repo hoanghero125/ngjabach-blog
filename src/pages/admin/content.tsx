@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import axios from 'axios';
-import { ExternalLink, RotateCcw, Save } from 'lucide-react';
+import { ExternalLink, PackageOpen, RotateCcw, Save } from 'lucide-react';
 import { useRequireAuth } from '@/context/AuthContext';
 import AdminNav from '@/components/admin/AdminNav';
 import { ListEditor, ObjectEditor } from '@/components/admin/FieldEditor';
 import { errorClass, primaryButton, secondaryButton } from '@/components/admin/ui';
 import { SECTIONS, SectionKey, SiteContent } from '@/lib/site/schema';
+import { countPlaceholders } from '@/lib/site/public';
+import { DEFAULT_SITE } from '@/lib/site/defaults';
 
 type Draft = Record<string, unknown>;
 
@@ -23,13 +25,16 @@ export default function SiteContentAdmin() {
   useEffect(() => {
     if (status !== 'authenticated') return;
     axios
-      .get<SiteContent>('/api/site')
+      .get<SiteContent>('/api/site?raw=1')
       .then((res) => {
         setSaved(res.data);
         setDraft(JSON.parse(JSON.stringify(res.data)));
       })
-      .catch(() => setLoadError('Could not load the site content. Please refresh.'));
-  }, [status]);
+      .catch((err) => {
+        if (axios.isAxiosError(err) && err.response?.status === 401) return handleUnauthorized();
+        setLoadError('Could not load the site content. Please refresh.');
+      });
+  }, [status, handleUnauthorized]);
 
   const dirty = useMemo(() => {
     if (!saved || !draft) return new Set<string>();
@@ -76,6 +81,15 @@ export default function SiteContentAdmin() {
     setMessage(null);
   };
 
+  // Puts the content that ships with the code (src/lib/site/defaults.ts) into the form.
+  // Nothing is saved until you press Save, and Discard undoes it.
+  const useBuiltIn = () => {
+    if (!draft) return;
+    setDraft({ ...draft, [current]: JSON.parse(JSON.stringify(DEFAULT_SITE[current])) });
+    setMessage({ kind: 'ok', text: 'Built-in content loaded into the form. Review it, then Save (or Discard).' });
+  };
+  const builtInDiffers = draft ? JSON.stringify(draft[current]) !== JSON.stringify(DEFAULT_SITE[current]) : false;
+
   const switchTo = (key: SectionKey) => {
     setCurrent(key);
     setMessage(null);
@@ -108,7 +122,14 @@ export default function SiteContentAdmin() {
                 }`}
               >
                 {s.label}
-                {dirty.has(s.key) && <span className="h-2 w-2 rounded-full bg-accent" aria-label="unsaved changes" />}
+                <span className="flex items-center gap-1.5">
+                  {countPlaceholders(draft[s.key]) > 0 && (
+                    <span className="rounded-full border border-warn/60 px-1.5 text-[11px] font-bold text-warn" title="Placeholders to fill in (hidden on the public site)">
+                      {countPlaceholders(draft[s.key])}
+                    </span>
+                  )}
+                  {dirty.has(s.key) && <span className="h-2 w-2 rounded-full bg-accent" aria-label="unsaved changes" />}
+                </span>
               </button>
             ))}
           </nav>
@@ -150,6 +171,15 @@ export default function SiteContentAdmin() {
               </button>
               <button type="button" className={secondaryButton} disabled={saving || !dirty.has(current)} onClick={discard}>
                 <RotateCcw className="h-4 w-4" /> Discard changes
+              </button>
+              <button
+                type="button"
+                className={secondaryButton}
+                disabled={saving || !builtInDiffers}
+                onClick={useBuiltIn}
+                title="Replace this section's form with the content that ships with the site's code"
+              >
+                <PackageOpen className="h-4 w-4" /> Use built-in content
               </button>
               {message && (
                 <p role="status" className={`text-sm font-semibold ${message.kind === 'ok' ? 'text-cat-notes' : 'text-danger'}`}>

@@ -57,8 +57,8 @@ export default function Research() {
               <div key={year}>
                 <h3 className="mb-2.5 mt-5 text-[13px] font-bold uppercase tracking-[0.16em] text-accent-ink">{year}</h3>
                 <div className="flex flex-col gap-3">
-                  {published.filter((p) => p.year === year).map((pub) => (
-                    <PublicationCard key={pub.title} pub={pub} />
+                  {published.filter((p) => p.year === year).map((pub, i) => (
+                    <PublicationCard key={`${pub.title}|${i}`} pub={pub} />
                   ))}
                 </div>
               </div>
@@ -67,8 +67,8 @@ export default function Research() {
               <div>
                 <h3 className="mb-2.5 mt-6 text-[13px] font-bold uppercase tracking-[0.16em] text-accent-ink">Under review / in preparation</h3>
                 <div className="flex flex-col gap-3">
-                  {pending.map((pub) => (
-                    <PublicationCard key={pub.title} pub={pub} />
+                  {pending.map((pub, i) => (
+                    <PublicationCard key={`${pub.title}|${i}`} pub={pub} />
                   ))}
                 </div>
               </div>
@@ -80,11 +80,11 @@ export default function Research() {
           <section id="ongoing" aria-labelledby="o-h">
             <SectionHeading id="o-h">Ongoing work</SectionHeading>
             <div className="grid gap-3.5 pt-2 sm:grid-cols-2">
-              {ongoingWork.map((w) => (
-                <div key={w.name} className="flex flex-col gap-1.5 rounded-[18px] border border-line bg-surface p-4">
-                  <p className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">{w.org}</p>
+              {ongoingWork.map((w, i) => (
+                <div key={`${w.name}|${i}`} className="flex flex-col gap-1.5 rounded-[18px] border border-line bg-surface p-4">
+                  {w.org && <p className="m-0 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">{w.org}</p>}
                   <h3 className="m-0 text-base font-bold">{w.name}</h3>
-                  <p className="m-0 text-sm leading-relaxed text-muted">{w.description}</p>
+                  {w.description && <p className="m-0 text-sm leading-relaxed text-muted">{w.description}</p>}
                 </div>
               ))}
             </div>

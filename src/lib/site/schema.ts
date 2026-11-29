@@ -17,6 +17,8 @@ export interface Field {
   /** Max entries (lines, lists). */
   maxItems?: number;
   options?: readonly string[];
+  /** select: how each option is shown in the admin (the stored value stays the option). */
+  optionLabels?: Readonly<Record<string, string>>;
   /** media: which files may be chosen. */
   accept?: 'image' | 'pdf';
   help?: string;
@@ -48,7 +50,17 @@ export interface Section {
 }
 
 export const LINK_ICONS = ['mail', 'github', 'linkedin', 'facebook', 'scholar', 'website'] as const;
-export const PROJECT_CATEGORIES = ['Research', 'Tools & apps'] as const;
+export const PROJECT_CATEGORIES = ['Research', 'Competitions', 'Tools & apps'] as const;
+export const PROJECT_STATUSES = ['In progress', 'Under review', 'Accepted', 'Published', 'Shipped'] as const;
+
+/** Award tiers, highest first. Shown as metals: gold, diamond, silver; empty = no tier. */
+export const AWARD_TIERS = ['gold', 'diamond', 'silver'] as const;
+export const AWARD_TIER_LABELS: Record<(typeof AWARD_TIERS)[number], string> = {
+  gold: 'Gold: first place, national or international',
+  diamond: 'Diamond: national stage (second place, national final, olympiad prize)',
+  silver: 'Silver: university, city or regional prize, or a top-10 place',
+};
+export const AWARD_GROUPS = ['University & research', 'School', 'Scholarships'] as const;
 
 const linkList = (label = 'Links', maxItems = 6): Field => ({
   key: 'links',
@@ -76,6 +88,22 @@ const rowFields: Field[] = [
   { key: 'year', label: 'Year', type: 'text', max: 20 },
 ];
 
+const awardFields: Field[] = [
+  { key: 'title', label: 'Result', type: 'text', required: true, max: 150, help: 'e.g. First prize, Machine Translation' },
+  { key: 'detail', label: 'Event', type: 'text', max: 200, help: 'e.g. VLSP 2026 shared task, Ho Chi Minh City' },
+  { key: 'year', label: 'Date', type: 'text', max: 30, help: 'Shown as written, e.g. Nov 2026 or 2022–2024' },
+  {
+    key: 'tier',
+    label: 'Tier',
+    type: 'select',
+    options: AWARD_TIERS,
+    optionLabels: AWARD_TIER_LABELS,
+    help: 'Gold and diamond show as cards with a metal ring; silver gets a small gem; none is a plain row.',
+  },
+  { key: 'group', label: 'Group', type: 'select', options: AWARD_GROUPS, default: 'University & research', help: 'Empty counts as University & research.' },
+  { key: 'note', label: 'Note', type: 'text', max: 300, help: 'One short line: your role, the team, a rank. e.g. #13 of 74 northern teams' },
+];
+
 export const SECTIONS: Section[] = [
   {
     key: 'profile',
@@ -89,6 +117,7 @@ export const SECTIONS: Section[] = [
       { key: 'photo', label: 'Photo', type: 'media', accept: 'image', required: true },
       { key: 'roles', label: 'Roles (one per line)', type: 'lines', maxItems: 5, max: 120 },
       { key: 'location', label: 'Location', type: 'text', max: 100 },
+      { key: 'status', label: 'Status line (Home)', type: 'text', max: 140, help: 'Optional. What you are doing now, shown above your name, e.g. Preparing for the OlpAI 2026 national final' },
       { key: 'email', label: 'Email', type: 'email', max: 200 },
       { key: 'cvPdf', label: 'CV PDF', type: 'media', accept: 'pdf', help: 'Optional. Adds a “Download CV” button.' },
       { key: 'bio', label: 'Bio (one paragraph per line)', type: 'lines', maxItems: 5, max: 1200 },
@@ -110,8 +139,8 @@ export const SECTIONS: Section[] = [
   },
   {
     key: 'news',
-    label: 'News',
-    description: 'Short dated updates on the Home page, newest first.',
+    label: 'Recent updates',
+    description: 'Short dated updates on the Home page, newest first. Home shows the latest five, with “Show all” for the rest.',
     kind: 'list',
     page: '/',
     maxItems: 100,
@@ -131,11 +160,19 @@ export const SECTIONS: Section[] = [
     maxItems: 100,
     itemLabel: 'publication',
     fields: [
-      { key: 'title', label: 'Title', type: 'text', required: true, max: 300 },
-      { key: 'authors', label: 'Authors (one per line, in order)', type: 'lines', required: true, maxItems: 40, max: 100 },
+      {
+        key: 'title',
+        label: 'Title',
+        type: 'text',
+        required: true,
+        max: 300,
+        help: 'Under review? Write “Paper #1” and leave authors, venue and links empty, so reviewers cannot find it here. Fill them in once it is accepted.',
+      },
+      { key: 'authors', label: 'Authors (one per line, in order)', type: 'lines', maxItems: 40, max: 100, help: 'Mark equal contribution with *.' },
       { key: 'venue', label: 'Venue', type: 'text', max: 120, help: 'e.g. ACL 2026' },
       { key: 'status', label: 'Status', type: 'text', max: 60, help: 'e.g. Under review. Leave empty once published.' },
       { key: 'year', label: 'Year', type: 'number', required: true, min: 1990, max: 2100, default: new Date().getFullYear() },
+      { key: 'authorNote', label: 'Your role', type: 'text', max: 120, help: 'e.g. First author · * equal contribution. Mark authors with * in the list above.' },
       { key: 'summary', label: 'Summary', type: 'textarea', max: 1000 },
       { key: 'selected', label: 'Show on Home', type: 'checkbox', default: false },
       linkList('Links (PDF, code, BibTeX…)'),
@@ -158,7 +195,16 @@ export const SECTIONS: Section[] = [
   { key: 'education', label: 'Education', description: 'CV page.', kind: 'list', page: '/cv', maxItems: 20, itemLabel: 'entry', fields: timelineFields },
   { key: 'researchExperience', label: 'Research experience', description: 'CV page.', kind: 'list', page: '/cv', maxItems: 30, itemLabel: 'entry', fields: timelineFields },
   { key: 'workExperience', label: 'Work experience', description: 'CV page.', kind: 'list', page: '/cv', maxItems: 30, itemLabel: 'entry', fields: timelineFields },
-  { key: 'awards', label: 'Honors & awards', description: 'CV page (competitive programming results go here).', kind: 'list', page: '/cv', maxItems: 50, itemLabel: 'award', fields: rowFields },
+  {
+    key: 'awards',
+    label: 'Honors & awards',
+    description: 'CV page, by group and tier; gold and diamond also appear as Home highlights. Order within a tier is kept.',
+    kind: 'list',
+    page: '/cv',
+    maxItems: 60,
+    itemLabel: 'award',
+    fields: awardFields,
+  },
   { key: 'service', label: 'Teaching & service', description: 'CV page.', kind: 'list', page: '/cv', maxItems: 50, itemLabel: 'entry', fields: rowFields },
   {
     key: 'skills',
@@ -184,6 +230,8 @@ export const SECTIONS: Section[] = [
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, max: 100 },
       { key: 'category', label: 'Category', type: 'select', options: PROJECT_CATEGORIES, required: true, default: 'Research' },
+      { key: 'status', label: 'Status', type: 'select', options: PROJECT_STATUSES },
+      { key: 'highlight', label: 'Highlight', type: 'text', max: 100, help: 'Optional, e.g. Second prize · SCIC Q1 2026' },
       { key: 'description', label: 'Description', type: 'textarea', max: 600 },
       { key: 'tech', label: 'Technologies (one per line)', type: 'lines', maxItems: 12, max: 40 },
       linkList('Links (code, demo, paper…)'),
@@ -223,6 +271,7 @@ export interface Profile {
   photo: string;
   roles: string[];
   location: string;
+  status: string;
   email: string;
   cvPdf: string;
   bio: string[];
@@ -239,15 +288,24 @@ export interface Publication {
   year: number;
   summary: string;
   selected: boolean;
+  authorNote: string;
   links: LinkItem[];
 }
 export interface OngoingWork { name: string; org: string; description: string }
 export interface TimelineEntry { title: string; org: string; period: string; location: string; details: string[] }
 export interface RowEntry { title: string; detail: string; year: string }
+export type AwardTier = (typeof AWARD_TIERS)[number];
+export interface Award extends RowEntry {
+  tier: AwardTier | '';
+  group: (typeof AWARD_GROUPS)[number] | '';
+  note: string;
+}
 export interface SkillGroup { group: string; items: string[] }
 export interface Project {
   name: string;
   category: (typeof PROJECT_CATEGORIES)[number];
+  status: (typeof PROJECT_STATUSES)[number] | '';
+  highlight: string;
   description: string;
   tech: string[];
   links: LinkItem[];
@@ -261,7 +319,7 @@ export interface SiteContent {
   education: TimelineEntry[];
   researchExperience: TimelineEntry[];
   workExperience: TimelineEntry[];
-  awards: RowEntry[];
+  awards: Award[];
   service: RowEntry[];
   skills: SkillGroup[];
   projects: Project[];

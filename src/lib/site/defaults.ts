@@ -303,7 +303,7 @@ export const DEFAULT_SITE: SiteContent = {
       location: 'Hanoi',
       locationVi: 'Hà Nội',
       summary: 'Research on large language models, knowledge graphs and graph neural networks for clinical prediction, recommendation and malware analysis, advised by Thien Van Luong.',
-      summaryVi: 'Nghiên cứu mô hình ngôn ngữ lớn, đồ thị tri thức và mạng nơ-ron đồ thị cho dự đoán lâm sàng, hệ thống khuyến nghị và phân tích mã độc. Người hướng dẫn là Thien Van Luong.',
+      summaryVi: 'Nghiên cứu mô hình ngôn ngữ lớn, đồ thị tri thức và mạng nơ-ron đồ thị cho dự đoán lâm sàng, hệ thống khuyến nghị và phân tích mã độc. Người hướng dẫn là Lương Văn Thiện.',
     },
   ],
   workExperience: [],
@@ -387,7 +387,7 @@ export const DEFAULT_SITE: SiteContent = {
       tier: 'silver',
       group: 'University & research',
       note: 'With Le-Nam Nguyen and Vu Van An. OlpAI 2025 drew 124 teams to its regional rounds.',
-      noteVi: 'Thi cùng Le-Nam Nguyen và Vu Van An. OlpAI 2025 có 124 đội tham gia vòng khu vực.',
+      noteVi: 'Thi cùng Nguyễn Lê Nam và Vũ Văn An. OlpAI 2025 có 124 đội tham gia vòng khu vực.',
     },
     {
       title: 'Top 100',

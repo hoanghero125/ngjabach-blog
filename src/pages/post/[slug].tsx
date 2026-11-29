@@ -148,7 +148,7 @@ export default function BlogPost({ post = null, prev = null, next = null }: Prop
         <div className="mx-auto flex w-full max-w-[1100px] justify-center gap-12 px-6 pb-16 pt-9">
           <Head>
             <title>{`${blog.title} · ${profile.name}`}</title>
-            <meta name="description" content={excerpt(blog.content)} />
+            <meta key="description" name="description" content={excerpt(blog.content)} />
           </Head>
 
           <article className="min-w-0 max-w-[720px] flex-1">

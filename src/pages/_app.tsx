@@ -27,6 +27,12 @@ export default function MyApp({ Component, pageProps }: AppProps) {
         <Head>
           <title>Nguyễn Gia Bách</title>
           <meta name="viewport" content="width=device-width, initial-scale=1" />
+          {/* The site description; a page with its own (a post) replaces it through the same key. */}
+          <meta
+            key="description"
+            name="description"
+            content="Nguyễn Gia Bách: Computer Science at HUST, researcher at the Business AI Lab (NEU). Research, publications, projects and CV."
+          />
           {known && <link rel="alternate" hrefLang="en" href={`${SITE}${path || '/'}`} />}
           {known && <link rel="alternate" hrefLang="vi" href={`${SITE}/vi${path}`} />}
           {known && <link rel="alternate" hrefLang="x-default" href={`${SITE}${path || '/'}`} />}

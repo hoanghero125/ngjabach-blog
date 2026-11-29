@@ -3,26 +3,19 @@ import Link from 'next/link';
 import { useState } from 'react';
 import ProfileSidebar from '@/components/ProfileSidebar';
 import { Motes, PageTitle, PublicationItem, SectionHeading, SidebarLayout, TextLink } from '@/components/Blocks';
-import { AwardTile, isCardTier } from '@/components/Tiers';
 import { useT } from '@/lib/i18n';
 import { toLocale } from '@/lib/site/localize';
 import type { GetStaticProps } from 'next';
 import { useSite } from '@/context/SiteContext';
 import { loadSiteForPage } from '@/lib/site/load';
-import { AWARD_GROUPS } from '@/lib/site/schema';
 
 const UPDATES_SHOWN = 5;
-const HIGHLIGHTS_SHOWN = 3;
 
 export default function Home() {
   const t = useT();
-  const { profile, news, publications, awards } = useSite();
+  const { profile, news, publications } = useSite();
   const [showAll, setShowAll] = useState(false);
   const selected = publications.filter((p) => p.selected);
-  const highlights = awards
-    .filter((a) => isCardTier(a.tier) && (a.group || AWARD_GROUPS[0]) === AWARD_GROUPS[0])
-    .sort((a, b) => (a.tier === b.tier ? 0 : a.tier === 'gold' ? -1 : 1))
-    .slice(0, HIGHLIGHTS_SHOWN);
   const updates = showAll ? news : news.slice(0, UPDATES_SHOWN);
 
   return (
@@ -62,6 +55,19 @@ export default function Home() {
             </ul>
           )}
         </section>
+
+        {selected.length > 0 && (
+          <section aria-labelledby="pub-h">
+            <SectionHeading id="pub-h" action={<TextLink href="/research">{t('home.allResearch')}</TextLink>}>
+              {t('home.selected')}
+            </SectionHeading>
+            <div className="flex flex-col gap-3 pt-2">
+              {selected.map((pub, i) => (
+                <PublicationItem key={`${pub.title}|${i}`} pub={pub} />
+              ))}
+            </div>
+          </section>
+        )}
 
         {news.length > 0 && (
           <section aria-labelledby="news-h">
@@ -106,34 +112,6 @@ export default function Home() {
           </section>
         )}
 
-        {selected.length > 0 && (
-          <section aria-labelledby="pub-h">
-            <SectionHeading id="pub-h" action={<TextLink href="/research">{t('home.allResearch')}</TextLink>}>
-              {t('home.selected')}
-            </SectionHeading>
-            <div className="flex flex-col gap-3 pt-2">
-              {selected.map((pub, i) => (
-                <PublicationItem key={`${pub.title}|${i}`} pub={pub} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {highlights.length > 0 && (
-          <section aria-labelledby="hl-h">
-            <SectionHeading id="hl-h" action={<TextLink href="/cv#awards">{t('home.allHonors')}</TextLink>}>
-              {t('home.highlights')}
-            </SectionHeading>
-            <div className="grid gap-3 pt-2 sm:grid-cols-2 xl:grid-cols-3">
-              {highlights.map((award, i) => (
-                // With three, the first (the top tier) spans the row until there is room for three across.
-                <div key={`${award.title}|${award.detail}|${i}`} className={i === 0 && highlights.length === 3 ? 'sm:col-span-2 xl:col-span-1' : ''}>
-                  <AwardTile award={award} />
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
       </SidebarLayout>
     </>
   );

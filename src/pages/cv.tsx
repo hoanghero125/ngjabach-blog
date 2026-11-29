@@ -1,8 +1,9 @@
 import Head from 'next/head';
+import { useRouter } from 'next/router';
 import { Download } from 'lucide-react';
 import type { GetStaticProps } from 'next';
-import { Entry, Motes, PublicationItem, SectionHeading } from '@/components/Blocks';
-import { AwardsByGroup } from '@/components/Tiers';
+import { Entry, PublicationItem, SectionHeading } from '@/components/Blocks';
+import { AwardsPlain, HonorsList } from '@/components/Honors';
 import { LinkIcon } from '@/components/Icons';
 import { useSite } from '@/context/SiteContext';
 import { useT } from '@/lib/i18n';
@@ -11,9 +12,14 @@ import { toLocale } from '@/lib/site/localize';
 import type { RowEntry, TimelineEntry } from '@/lib/site/schema';
 
 // The CV, dense and in three bands: (1) education and research | publications
-// and projects, (2) honors and awards across the full width as a grid of
-// tier-shaded cards, (3) skills and courses | leadership and service. Every
-// entry has the same shape: title and date, organisation, brief.
+// and projects, (2) honors and awards across the full width: the selected ones
+// first, then the full list behind a toggle, (3) skills and courses |
+// leadership and service. Every entry has the same plain shape as Education:
+// title and date, organisation, brief; no boxes, no colours.
+
+const isPending = (status: string) => /review|prep|submitted/i.test(status);
+// A project that is also a paper (e.g. HERMES) is listed once, under Publications.
+const norm = (s: string) => s.trim().toLowerCase();
 
 const place = (e: TimelineEntry) => [e.org, e.location].filter(Boolean).join(' · ');
 
@@ -51,14 +57,16 @@ function Section({ id, title, children }: { id: string; title: string; children:
 export default function CV() {
   const t = useT();
   const { profile, publications, education, researchExperience, workExperience, awards, service, courses, skills, projects } = useSite();
-  const researchProjects = projects.filter((p) => p.category === 'Research');
+  const router = useRouter(); // PROTOTYPE: ?awards=a renders option A for the review
+  const researchProjects = projects.filter(
+    (p) => p.category === 'Research' && !publications.some((pub) => norm(pub.title) === norm(p.name) || norm(pub.title).startsWith(`${norm(p.name)}:`)),
+  );
 
   return (
     <>
       <Head>
         <title>{`${t('cv.title')} · ${profile.name}`}</title>
       </Head>
-      <Motes />
       <div className="relative mx-auto w-full max-w-[1200px] px-6 pb-16 pt-9">
         <header className="flex flex-col gap-5 border-b border-line pb-6 sm:flex-row sm:items-center sm:gap-7">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -145,6 +153,7 @@ export default function CV() {
                     </li>
                   ))}
                 </ol>
+                {publications.some((p) => isPending(p.status)) && <p className="m-0 pl-[26px] pt-1 text-[12.5px] text-faint">{t('pub.withheld')}</p>}
               </Section>
             )}
             {researchProjects.length > 0 && (
@@ -159,11 +168,11 @@ export default function CV() {
           </div>
         </div>
 
-        {/* 2. Honors and awards: the full width, a grid of tier-shaded cards */}
+        {/* 2. Honors and awards: the full width; selected first, then all by group */}
         {awards.length > 0 && (
           <div className="pt-9">
             <Section id="awards" title={t('cv.honors')}>
-              <AwardsByGroup awards={awards} />
+              {router.query.awards === 'a' ? <AwardsPlain awards={awards} /> : <HonorsList awards={awards} />}
             </Section>
           </div>
         )}

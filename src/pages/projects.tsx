@@ -1,7 +1,6 @@
 import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Award as AwardIcon } from 'lucide-react';
 import { Motes, PageTitle, StatusPill } from '@/components/Blocks';
 import type { GetStaticProps } from 'next';
 import { useSite } from '@/context/SiteContext';
@@ -59,10 +58,7 @@ export default function Projects() {
               </div>
               <h2 className="m-0 text-lg font-bold">{project.name}</h2>
               {project.highlight && (
-                <p className="m-0 flex items-start gap-1.5 text-[13.5px] font-semibold text-ink">
-                  <AwardIcon aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-accent-ink" />
-                  {project.highlight}
-                </p>
+                <p className="m-0 text-[13.5px] font-semibold text-ink">{project.highlight}</p>
               )}
               <p className="m-0 flex-1 text-sm leading-relaxed text-muted">{project.description}</p>
               {project.tech.length > 0 && (

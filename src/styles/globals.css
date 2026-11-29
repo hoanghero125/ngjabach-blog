@@ -44,14 +44,7 @@
   /* Status labels (Under review, Published...): text colours that pass WCAG AA at small sizes. */
   --pill-review: #8fb8e0;
   --pill-done: #9fd3b8;
-  /* Award tiers: a metal edge (gradient) and a soft wash, never the flat gold accent. */
-  --gold-ring: linear-gradient(120deg, #7a5c22 0%, #f0d894 20%, #9a7430 40%, #fff0c4 58%, #b08534 78%, #ecd08a 100%);
-  --diamond-ring: linear-gradient(120deg, #34556a 0%, #bfe4f6 22%, #4f7f99 45%, #effaff 62%, #5b8fab 82%, #a9d3ea 100%);
   --mascot-shadow: drop-shadow(0 6px 16px rgba(226, 180, 76, 0.16)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.5));
-  --gold-wash: rgba(236, 196, 104, 0.2);
-  --diamond-wash: rgba(140, 200, 232, 0.17);
-  --silver-wash: rgba(210, 216, 226, 0.11);
-  --silver-edge: #5a5f66;
 }
 
 [data-theme='light'] {
@@ -88,13 +81,7 @@
   --warn: #b45309;
   --pill-review: #2c6280;
   --pill-done: #2f6b4f;
-  --gold-ring: linear-gradient(120deg, #eed9a0 0%, #c49a3e 30%, #f5e6b8 55%, #b88e33 80%, #ead49a 100%);
-  --diamond-ring: linear-gradient(120deg, #cfe8f4 0%, #8ec1da 30%, #eaf6fc 55%, #7fb3ce 80%, #cfe8f4 100%);
   --mascot-shadow: drop-shadow(0 4px 10px rgba(43, 33, 24, 0.18));
-  --gold-wash: rgba(214, 170, 70, 0.24);
-  --diamond-wash: rgba(110, 176, 214, 0.2);
-  --silver-wash: rgba(140, 150, 166, 0.16);
-  --silver-edge: #c6ccd4;
 }
 
 @theme inline {
@@ -158,40 +145,6 @@ body {
   --color-accent-fg: var(--accent-ink);
   --md-editor-background-color: var(--surface);
   --md-editor-box-shadow-color: var(--line);
-}
-
-/* ---- Award tiers (see src/components/Tiers.tsx) ----
-   Colour only, like a keypage's rarity: a wash from the top-left corner and,
-   for gold and diamond, a thin metal edge. No icons. */
-.award-card {
-  position: relative;
-  border: 1px solid var(--line);
-  background: var(--surface);
-}
-.award-card.tier-gold,
-.award-card.tier-diamond {
-  border: 1px solid transparent;
-  background:
-    radial-gradient(130% 150% at 0% 0%, var(--t-wash) 0%, transparent 58%) padding-box,
-    linear-gradient(var(--surface), var(--surface)) padding-box,
-    var(--t-ring) border-box;
-}
-.award-card.tier-silver {
-  border-color: var(--silver-edge);
-  background:
-    radial-gradient(130% 150% at 0% 0%, var(--t-wash) 0%, transparent 58%),
-    var(--surface);
-}
-.tier-gold {
-  --t-wash: var(--gold-wash);
-  --t-ring: var(--gold-ring);
-}
-.tier-diamond {
-  --t-wash: var(--diamond-wash);
-  --t-ring: var(--diamond-ring);
-}
-.tier-silver {
-  --t-wash: var(--silver-wash);
 }
 
 /* Roland, the site's mascot: a sticker that lifts off the page. */

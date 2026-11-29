@@ -71,6 +71,7 @@ export default function Research() {
             {pending.length > 0 && (
               <div>
                 <h3 className="mb-2.5 mt-6 text-[13px] font-bold uppercase tracking-[0.16em] text-accent-ink">{t('research.underReview')}</h3>
+                <p className="-mt-1 mb-2.5 text-[13px] text-faint">{t('pub.withheld')}</p>
                 <div className="flex flex-col gap-3">
                   {pending.map((pub, i) => (
                     <PublicationItem key={`${pub.title}|${i}`} pub={pub} />

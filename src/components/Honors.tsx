@@ -1,18 +1,15 @@
-import { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
 import type { Award } from '@/lib/site/schema';
 import { AWARD_GROUPS } from '@/lib/site/schema';
 import { useT } from '@/lib/i18n';
 import { keepRanges } from '@/components/Blocks';
 
-// Honors on the CV, plain like Education: no boxes, no colours, nothing dropped.
-// 1. Selected awards first, each with its brief (two columns on wide screens).
-// 2. The others by group, one line each.
-// 3. Those marked "more" (the least important) stay in their group, hidden until "Show more".
+// Honors on the CV, plain like Education: no boxes, no colours, no toggles; every award shows.
+// 1. Selected awards first, each with its brief, in a two-column grid read row by row.
+// 2. Every other award in its group, one line each. On wide screens the groups flow down two
+//    balanced columns (a long group may continue at the top of the second column; a heading always
+//    stays with its first line).
 
 const groupOf = (a: Award) => a.group || AWARD_GROUPS[0];
-// On wide screens the groups flow down two balanced columns (a long group may continue at the top of
-// the second column; a heading always stays with its first line), so neither column leaves a hole.
 const keyOf = (a: Award, i: number) => `${a.title}|${a.detail}|${a.year}|${i}`;
 
 function Selected({ award }: { award: Award }) {
@@ -28,9 +25,9 @@ function Selected({ award }: { award: Award }) {
   );
 }
 
-function OneLine({ award, hidden }: { award: Award; hidden: boolean }) {
+function OneLine({ award }: { award: Award }) {
   return (
-    <li hidden={hidden} className="flex break-inside-avoid items-baseline justify-between gap-4 border-b border-dashed border-line py-1.5">
+    <li className="flex break-inside-avoid items-baseline justify-between gap-4 border-b border-dashed border-line py-1.5">
       <p className="m-0 min-w-0 text-[13.5px] leading-snug">
         <span className="font-semibold text-ink">{keepRanges(award.title)}</span>
         {award.detail && <span className="text-muted">, {award.detail}</span>}
@@ -46,10 +43,8 @@ const Label = ({ children }: { children: React.ReactNode }) => (
 
 export function HonorsList({ awards }: { awards: Award[] }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const selected = awards.filter((a) => a.show === 'selected');
   const rest = awards.filter((a) => a.show !== 'selected');
-  const more = rest.filter((a) => a.show === 'more').length;
   const groups = AWARD_GROUPS.map((g) => ({ name: g, items: rest.filter((a) => groupOf(a) === g) })).filter((g) => g.items.length > 0);
 
   return (
@@ -57,7 +52,6 @@ export function HonorsList({ awards }: { awards: Award[] }) {
       {selected.length > 0 && (
         <div>
           <Label>{t('cv.selectedHonors')}</Label>
-          {/* A grid, so the selected awards read row by row in the admin's order. */}
           <ul className="grid gap-x-12 lg:grid-cols-2">
             {selected.map((a, i) => (
               <Selected key={keyOf(a, i)} award={a} />
@@ -67,32 +61,17 @@ export function HonorsList({ awards }: { awards: Award[] }) {
       )}
       {groups.length > 0 && (
         <div id="honors-all" className="gap-x-12 pt-1 lg:columns-2">
-          {groups.map((group) => {
-            const shown = group.items.filter((a) => open || a.show !== 'more').length;
-            return (
-              <div key={group.name} hidden={shown === 0} className="pb-3">
-                <Label>{t.value(group.name)}</Label>
-                <ul>
-                  {group.items.map((a, i) => (
-                    <OneLine key={keyOf(a, i)} award={a} hidden={!open && a.show === 'more'} />
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+          {groups.map((group) => (
+            <div key={group.name} className="pb-3">
+              <Label>{t.value(group.name)}</Label>
+              <ul>
+                {group.items.map((a, i) => (
+                  <OneLine key={keyOf(a, i)} award={a} />
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
-      )}
-      {more > 0 && (
-        <button
-          type="button"
-          aria-expanded={open}
-          aria-controls="honors-all"
-          onClick={() => setOpen((v) => !v)}
-          className="inline-flex min-h-10 items-center gap-1.5 self-start text-[13.5px] font-semibold text-accent-ink hover:underline"
-        >
-          {open ? t('cv.showFewer') : t('cv.showMore', { n: more })}
-          <ChevronDown aria-hidden="true" className={`h-4 w-4 transition-transform ${open ? 'rotate-180' : ''}`} />
-        </button>
       )}
     </div>
   );

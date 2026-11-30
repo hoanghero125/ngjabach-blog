@@ -41,8 +41,11 @@ const projRedirect = await fetch(BASE + '/projects', { redirect: 'manual' });
 check('v4: /projects redirects to /research#systems', projRedirect.status === 307 && /\/research#systems$/.test(projRedirect.headers.get('location') || ''), projRedirect.status);
 const hsts = (await fetch(BASE + '/')).headers.get('strict-transport-security') || '';
 check('security: HSTS covers subdomains', /includeSubDomains/.test(hsts), hsts);
+// Vercel keeps s-maxage for itself and sends browsers "max-age=0", so ask its cache header instead.
+await fetch(BASE + '/api/blogs');
 const blogsApi = await fetch(BASE + '/api/blogs');
-check('security: public post list cached at the CDN, without HTML comments', /s-maxage/.test(blogsApi.headers.get('cache-control') || '') && !/<!--/.test(await blogsApi.text()), blogsApi.headers.get('cache-control'));
+const vcache = blogsApi.headers.get('x-vercel-cache') || '';
+check('security: public post list served from the CDN cache, without HTML comments', /HIT|STALE/.test(vcache) && !/<!--/.test(await blogsApi.text()), vcache);
 const bust = await fetch(BASE + '/api/blogs?x=' + Date.now(), { redirect: 'manual' });
 check('security: stray query parameters redirect to the canonical address', bust.status === 308, bust.status);
 const chunks = [...home.text.matchAll(/src="(\/_next\/static\/chunks\/pages\/_app-[^"]+\.js)"/g)].map((m) => m[1]);

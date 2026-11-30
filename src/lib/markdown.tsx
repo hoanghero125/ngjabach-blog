@@ -114,7 +114,7 @@ export const markdownComponents: Components = {
   code: ({ className, children }) => {
     const isBlock = className?.includes('language-') || className?.includes('hljs');
     if (isBlock) return <code className={className}>{children}</code>;
-    return <code className="rounded bg-chip px-1.5 py-0.5 font-mono text-[0.88em] text-code-inline">{children}</code>;
+    return <code className="rounded border border-line bg-code-bg px-1.5 py-0.5 font-mono text-[0.88em] text-ink">{children}</code>;
   },
   // Plain <img>: next/image would crash on any host not allow-listed in
   // next.config.ts, and post images can come from anywhere.

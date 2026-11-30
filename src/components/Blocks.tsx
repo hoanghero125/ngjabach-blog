@@ -40,16 +40,28 @@ export function PublishedAs({ className = '' }: { className?: string }) {
   );
 }
 
-/** Section title over a thin rule with a short gold segment, like a bookmark ribbon. */
+/** Section title over a gilt rule: a hairline that fades from gold, starting at the gold diamond of the side strips. */
 export function SectionHeading({ id, children, action, dense = false }: { id: string; children: ReactNode; action?: ReactNode; dense?: boolean }) {
   return (
-    <div className={`relative flex items-baseline justify-between gap-3 ${dense ? 'mb-1.5 pb-1.5' : 'mb-2 pb-2'}`}>
-      <h2 id={id} className={`soft m-0 font-display font-semibold ${dense ? 'text-[19px]' : 'text-[22px]'}`}>
+    <div className={`relative flex items-baseline justify-between gap-3 ${dense ? 'mb-1.5 pb-2' : 'mb-2 pb-2.5'}`}>
+      <h2 id={id} className={`soft m-0 font-display font-semibold ${dense ? 'text-[21px]' : 'text-[22px]'}`}>
         {children}
       </h2>
       {action}
-      <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-px bg-line" />
-      <span aria-hidden="true" className={`absolute bottom-0 left-0 h-[2px] rounded-full bg-accent ${dense ? 'w-10' : 'w-12'}`} />
+      <span aria-hidden="true" className="gilt-rule" />
+    </div>
+  );
+}
+
+/** A plain document page (Research, News): the title at the content's left edge, the same on every such page. */
+export function DocLayout({ title, intro, children }: { title: ReactNode; intro?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="relative mx-auto w-full max-w-[1280px] px-6 pb-16 pt-10">
+      <header className="flex max-w-[960px] flex-col gap-3">
+        <PageTitle>{title}</PageTitle>
+        {intro}
+      </header>
+      <div className="flex max-w-[960px] flex-col gap-10 pt-8">{children}</div>
     </div>
   );
 }
@@ -210,18 +222,13 @@ export function PublicationItem({ pub, dense = false, showStatus = true }: { pub
   );
 }
 
-/** A small status label: Under review, In progress, Accepted, Published, Shipped. */
+/** A small status label in capitals, gold and neutrals only: Accepted and Published in gold, the rest grey. */
 export function StatusPill({ status }: { status: string }) {
   const t = useT();
-  const tone =
-    /review/i.test(status)
-      ? 'border-pill-review/50 text-pill-review'
-      : /progress|prep/i.test(status)
-        ? 'border-accent/50 text-accent-ink'
-        : 'border-pill-done/50 text-pill-done';
+  const done = /accepted|published|shipped/i.test(status);
   return (
     <span
-      className={`inline-flex max-w-full shrink-0 items-center rounded-full border px-2.5 py-0.5 text-[10.5px] font-bold uppercase leading-snug tracking-[0.1em] ${tone} ${
+      className={`inline-flex max-w-full shrink-0 items-center text-[10.5px] font-bold uppercase leading-snug tracking-[0.1em] ${done ? 'text-accent-ink' : 'text-faint'} ${
         status.length <= 24 ? 'whitespace-nowrap' : ''
       }`}
     >
@@ -250,7 +257,7 @@ export function Entry({ title, date, org, brief, flow = false, compact = false }
           <span className="font-semibold text-ink">{keepRanges(title)}</span>
           {compact && org && <span className="text-[13.5px] text-muted">, {org}</span>}
         </p>
-        {date && <span className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-muted">{date}</span>}
+        {date && <span className="whitespace-nowrap text-[12.5px] tabular-nums text-muted">{date}</span>}
       </div>
       {!compact && org && <p className="m-0 mt-0.5 text-[13px] leading-snug text-muted">{org}</p>}
       {brief && <p className="m-0 mt-1 text-[13px] leading-relaxed text-faint">{keepRanges(brief)}</p>}

@@ -1,6 +1,5 @@
 import Head from 'next/head';
 import Link from 'next/link';
-import { useState } from 'react';
 import ProfileSidebar from '@/components/ProfileSidebar';
 import { isPending, PageTitle, PublicationItem, PublishedAs, SectionHeading, SidebarLayout, TextLink } from '@/components/Blocks';
 import { useT } from '@/lib/i18n';
@@ -18,7 +17,6 @@ const NUMBER_WORDS = {
 export default function Home() {
   const t = useT();
   const { profile, news, publications } = useSite();
-  const [showAll, setShowAll] = useState(false);
   const selected = publications.filter((p) => p.selected);
   // Papers under review are not on Home; one line says how many wait on the Research page.
   const underReview = publications.filter((p) => !p.selected && isPending(p.status)).length;
@@ -26,7 +24,17 @@ export default function Home() {
     underReview === 1
       ? t('home.moreUnderReviewOne')
       : t('home.moreUnderReview', { n: NUMBER_WORDS[t.locale][underReview] || underReview });
-  const updates = showAll ? news : news.slice(0, UPDATES_SHOWN);
+  const updates = news.slice(0, UPDATES_SHOWN);
+  const statusPill = (shown: string) =>
+    profile.status ? (
+      <p className={`m-0 items-center gap-2.5 self-start rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-muted ${shown}`}>
+        <span aria-hidden="true" className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
+        </span>
+        {profile.status}
+      </p>
+    ) : null;
   const ownName = profile.authorName.trim();
   const title = ownName && ownName !== profile.name ? `${profile.name} (${ownName})` : profile.name;
 
@@ -35,17 +43,10 @@ export default function Home() {
       <Head>
         <title>{title}</title>
       </Head>
-      <SidebarLayout sidebar={<ProfileSidebar nameInTitle />}>
+      {/* On phones the status line comes first, above the profile card: it is the headline message. */}
+      <SidebarLayout sidebar={<ProfileSidebar nameInTitle top={statusPill('inline-flex lg:hidden')} />}>
         <section aria-label={t('home.about')} className="flex flex-col gap-3">
-          {profile.status && (
-            <p className="m-0 inline-flex items-center gap-2.5 self-start rounded-full border border-line bg-surface px-3.5 py-1.5 text-[13px] font-semibold text-muted">
-              <span aria-hidden="true" className="relative flex h-2 w-2">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-accent opacity-60 motion-reduce:hidden" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-accent" />
-              </span>
-              {profile.status}
-            </p>
-          )}
+          {statusPill('hidden lg:inline-flex')}
           {/* On phones the profile card above already shows the name. */}
           <h1 className="sr-only lg:hidden">{profile.name}</h1>
           <div className="hidden lg:flex lg:flex-col lg:gap-1">
@@ -53,7 +54,7 @@ export default function Home() {
             <PublishedAs />
           </div>
           {profile.bio.map((paragraph, i) => (
-            <p key={i} className="m-0 max-w-[760px] text-[17px] leading-relaxed text-muted">
+            <p key={i} className="m-0 max-w-[650px] text-[17px] leading-relaxed text-muted">
               {paragraph}
             </p>
           ))}
@@ -90,19 +91,7 @@ export default function Home() {
           <section aria-labelledby="news-h">
             <SectionHeading
               id="news-h"
-              action={
-                news.length > UPDATES_SHOWN && (
-                  <button
-                    type="button"
-                    onClick={() => setShowAll((v) => !v)}
-                    aria-expanded={showAll}
-                    aria-controls="news-list"
-                    className="text-sm font-semibold text-accent-ink hover:underline"
-                  >
-                    {showAll ? t('home.showFewer') : t('home.showAll', { n: news.length })}
-                  </button>
-                )
-              }
+              action={news.length > UPDATES_SHOWN && <TextLink href="/news">{t('home.allNews', { n: news.length })} →</TextLink>}
             >
               {t('home.updates')}
             </SectionHeading>
@@ -112,12 +101,14 @@ export default function Home() {
                   <span className="font-semibold tabular-nums text-muted">{item.date}</span>
                   {item.href ? (
                     item.href.startsWith('/') ? (
-                      <Link href={item.href} className="text-ink underline decoration-line underline-offset-4 hover:text-accent-ink hover:decoration-accent">
+                      <Link href={item.href} className="text-ink transition-colors hover:text-accent-ink">
                         {item.text}
+                        <span aria-hidden="true" className="text-faint"> →</span>
                       </Link>
                     ) : (
-                      <a href={item.href} target="_blank" rel="noopener noreferrer" className="text-ink underline decoration-line underline-offset-4 hover:text-accent-ink hover:decoration-accent">
+                      <a href={item.href} target="_blank" rel="noopener noreferrer" className="text-ink transition-colors hover:text-accent-ink">
                         {item.text}
+                        <span aria-hidden="true" className="text-faint"> →</span>
                       </a>
                     )
                   ) : (

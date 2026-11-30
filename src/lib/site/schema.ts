@@ -58,7 +58,7 @@ export interface Section {
   page: string;
 }
 
-export const LINK_ICONS = ['mail', 'github', 'linkedin', 'facebook', 'scholar', 'website'] as const;
+export const LINK_ICONS = ['mail', 'github', 'linkedin', 'facebook', 'scholar', 'orcid', 'website'] as const;
 export const PROJECT_CATEGORIES = ['Research', 'Competitions', 'Tools & apps'] as const;
 export const PROJECT_STATUSES = ['In progress', 'Under review', 'Accepted', 'Published', 'Shipped'] as const;
 
@@ -69,6 +69,21 @@ export const AWARD_SHOW_LABELS: Record<(typeof AWARD_SHOW)[number], string> = {
   selected: 'Selected: listed first, with its brief',
   listed: 'Listed: one line in its group',
 };
+/** The stage an award was won at. On the CV, National and International get a filled gold diamond,
+ *  Regional and City an outlined one, the rest none. Open = a contest anyone could enter. */
+export const AWARD_STAGES = ['International', 'National', 'Regional', 'City', 'University', 'School', 'Open', 'Local'] as const;
+export const AWARD_STAGE_LABELS: Record<(typeof AWARD_STAGES)[number], string> = {
+  International: 'International: an in-person international final (filled diamond)',
+  National: 'National: a national contest, final or scholarship (filled diamond)',
+  Regional: 'Regional: a region of Vietnam (outlined diamond)',
+  City: 'City or province (outlined diamond)',
+  University: 'University or lab (no mark)',
+  School: 'School or club (no mark)',
+  Open: 'Open: anyone could enter, e.g. online or paid-entry contests (no mark)',
+  Local: 'Local or community (no mark)',
+};
+export const stageMark = (stage?: string): 'full' | 'hollow' | '' =>
+  stage === 'International' || stage === 'National' ? 'full' : stage === 'Regional' || stage === 'City' ? 'hollow' : '';
 
 const BRIEF_HELP = 'Two or three lines at most: what it is and why it matters. Shown under the item everywhere.';
 
@@ -113,7 +128,22 @@ const awardFields: Field[] = [
     help: 'Selected: the strongest five to eight. Empty counts as Listed.',
   },
   { key: 'group', label: 'Group', type: 'select', options: AWARD_GROUPS, default: 'University & research', help: 'Empty counts as University & research.' },
-  { key: 'note', label: 'Brief', type: 'textarea', max: 420, translate: true, help: 'One sentence: the scale or rank that makes it count. Shown for selected awards.' },
+  {
+    key: 'stage',
+    label: 'Stage',
+    type: 'select',
+    options: AWARD_STAGES,
+    optionLabels: AWARD_STAGE_LABELS,
+    help: 'Where it was won, not what the contest calls itself. Sets the diamond beside it on the CV. Empty: no mark.',
+  },
+  {
+    key: 'note',
+    label: 'Brief',
+    type: 'textarea',
+    max: 420,
+    translate: true,
+    help: 'One sentence: the scale or rank that makes it count. Shown for selected awards. Wrap the key figure in **double stars** to bold it.',
+  },
 ];
 
 export const SECTIONS: Section[] = [
@@ -151,16 +181,18 @@ export const SECTIONS: Section[] = [
   },
   {
     key: 'news',
-    label: 'Recent updates',
-    description: 'Short dated updates on the Home page, newest first. Home shows the latest five, with “Show all” for the rest.',
+    label: 'News',
+    description: 'Short dated updates, newest first. Home shows the latest five; the News page shows them all, with the photo of any that has one.',
     kind: 'list',
-    page: '/',
+    page: '/news',
     maxItems: 100,
     itemLabel: 'update',
     fields: [
       { key: 'date', label: 'Date', type: 'text', required: true, max: 30, translate: true, help: 'Shown as written, e.g. Nov 2026 (Vietnamese: 11/2026)' },
       { key: 'text', label: 'Text', type: 'textarea', required: true, max: 400, translate: true },
       { key: 'href', label: 'Link (optional)', type: 'url', max: 500 },
+      { key: 'photo', label: 'Photo (optional)', type: 'media', accept: 'image', help: 'Shown on the News page beside the update: you presenting, competing or receiving a prize.' },
+      { key: 'caption', label: 'Photo caption', type: 'text', max: 140, translate: true, help: 'The event, place and your part, e.g. Presenting HERMES at CITA 2026, Ha Long.' },
     ],
   },
   {
@@ -235,9 +267,9 @@ export const SECTIONS: Section[] = [
   {
     key: 'projects',
     label: 'Projects',
-    description: 'Cards on the Projects page; Research projects also appear on the CV.',
+    description: 'Research projects show on the Research page (Systems and shared tasks) and the CV; competition entries on the CV. Tools & apps are kept but not shown.',
     kind: 'list',
-    page: '/projects',
+    page: '/research',
     maxItems: 50,
     itemLabel: 'project',
     fields: [
@@ -306,7 +338,17 @@ export interface Profile {
   researchStatementVi?: string;
   links: ProfileLink[];
 }
-export interface NewsItem { date: string; dateVi?: string; text: string; textVi?: string; href: string }
+export interface NewsItem {
+  date: string;
+  dateVi?: string;
+  text: string;
+  textVi?: string;
+  href: string;
+  /** Optional, added 2026-12: an event photo and its caption (News page). */
+  photo?: string;
+  caption?: string;
+  captionVi?: string;
+}
 export interface Publication {
   title: string;
   titleVi?: string;
@@ -347,6 +389,8 @@ export interface Award extends RowEntry {
   /** Optional: sections saved before v3 do not have it (counts as 'listed'). */
   show?: (typeof AWARD_SHOW)[number] | '';
   group: (typeof AWARD_GROUPS)[number] | '';
+  /** Optional, added 2026-12: where it was won (sets the CV mark). */
+  stage?: (typeof AWARD_STAGES)[number] | '';
 }
 export interface SkillGroup { group: string; groupVi?: string; items: string[]; itemsVi?: string[] }
 export interface Project {

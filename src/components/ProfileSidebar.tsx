@@ -15,20 +15,25 @@ interface Props {
   onCvPage?: boolean;
   /** Home shows the name as its page title on wide screens; the card then skips it there. */
   nameInTitle?: boolean;
+  /** Shown above the card (Home passes its status line, for phones). */
+  top?: ReactNode;
 }
 
-export default function ProfileSidebar({ children, showLinks = true, onCvPage = false, nameInTitle = false }: Props) {
+// Quieter than the name: an outline button, as wide as its label.
+const cvButton =
+  'inline-flex min-h-9 items-center gap-2 self-start rounded-full border border-accent/70 px-4 text-[14px] font-semibold text-accent-ink transition-colors hover:bg-accent/10';
+
+export default function ProfileSidebar({ children, showLinks = true, onCvPage = false, nameInTitle = false, top }: Props) {
   const { profile } = useSite();
   const t = useT();
   return (
     <aside aria-label={t('side.profile')} className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
+      {top}
       <div className="flex items-center gap-4 lg:flex-col lg:items-start">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={profile.photo}
-          alt={profile.name}
-          className="h-24 w-24 shrink-0 rounded-[22px] border-2 border-accent object-cover shadow-glow lg:h-[168px] lg:w-[168px] lg:rounded-[28px]"
-        />
+        <span className="bookplate shrink-0">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={profile.photo} alt={profile.name} className="h-[88px] w-[88px] object-cover lg:h-[160px] lg:w-[160px]" />
+        </span>
         <div>
           <p className={`soft mb-1.5 font-display text-[25px] font-semibold leading-tight lg:text-[27px] ${nameInTitle ? 'lg:hidden' : ''}`}>{profile.name}</p>
           <PublishedAs className={`-mt-1 mb-2 text-[13px] ${nameInTitle ? 'lg:hidden' : ''}`} />
@@ -49,7 +54,7 @@ export default function ProfileSidebar({ children, showLinks = true, onCvPage = 
       </div>
 
       {showLinks && (
-        <ul className="flex flex-wrap gap-x-5 lg:flex-col lg:gap-0">
+        <ul className="grid grid-cols-2 gap-x-5 lg:flex lg:flex-col lg:gap-0">
           {profile.links.map((link) => (
             <li key={link.label}>
               <a
@@ -68,18 +73,12 @@ export default function ProfileSidebar({ children, showLinks = true, onCvPage = 
       {children}
 
       {profile.cvPdf ? (
-        <a
-          href={profile.cvPdf}
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[15px] font-bold text-on-accent transition-opacity hover:opacity-90"
-        >
+        <a href={profile.cvPdf} className={cvButton}>
           <Download className="h-4 w-4" /> {t('side.downloadCv')}
         </a>
       ) : onCvPage ? null : (
-        <Link
-          href="/cv"
-          className="inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-accent px-5 text-[15px] font-bold text-on-accent transition-opacity hover:opacity-90"
-        >
-          {t('side.viewCv')}
+        <Link href="/cv" className={cvButton}>
+          {t('side.viewCv')} <span aria-hidden="true">→</span>
         </Link>
       )}
     </aside>

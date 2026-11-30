@@ -277,3 +277,168 @@ body {
     cursor: url('/img/roland/cursor-32.png') 1 1, not-allowed;
   }
 }
+
+/* ---------- v4 (2026-12): quiet Library-of-Ruina marks, one motif: the strips' diamond ---------- */
+
+/* Honors: the stage mark hangs in the margin before a title, so the text never moves.
+   Filled: national or international level; outlined: regional or city level. */
+.stage-mark {
+  position: absolute;
+  left: -15px;
+  top: 0.5em;
+  width: 6.5px;
+  height: 6.5px;
+  transform: rotate(45deg);
+}
+.stage-mark.full {
+  background: var(--accent-ink);
+}
+.stage-mark.hollow {
+  border: 1.25px solid var(--accent-ink);
+}
+.stage-mark.static-mark {
+  position: relative;
+  display: inline-block;
+  left: 0;
+  top: -1px;
+  margin: 0 3px 0 2px;
+}
+
+/* Section headings: a hairline fading from gold, starting at a gold diamond. */
+.gilt-rule {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 1px;
+  background: linear-gradient(90deg, var(--accent) 0, color-mix(in srgb, var(--accent) 40%, var(--line)) 18%, var(--line) 55%);
+}
+.gilt-rule::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: -3px;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+
+/* Footer: the same diamond, centred on the footer's top rule, like an end-of-chapter mark. */
+.footer-mark {
+  position: absolute;
+  left: 50%;
+  top: -4px;
+  width: 7px;
+  height: 7px;
+  margin-left: -3.5px;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+
+/* Portraits: a bookplate frame (outer gold line, a gap, an inner line) instead of a glowing rounded square. */
+.bookplate {
+  display: inline-block;
+  padding: 3px;
+  border: 1px solid var(--accent);
+  border-radius: 2px;
+  line-height: 0;
+}
+.bookplate img {
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: 1px;
+}
+
+/* News photos: a thin gilded frame with diamond corners and a caption. */
+.plate {
+  position: relative;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid color-mix(in srgb, var(--accent) 60%, transparent);
+}
+.plate::after {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid color-mix(in srgb, var(--accent) 22%, transparent);
+  pointer-events: none;
+}
+.plate img {
+  filter: brightness(0.94);
+}
+[data-theme='light'] .plate img {
+  filter: none;
+}
+.plate figcaption {
+  margin: 7px 2px 1px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  line-height: 1.45;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.plate-corner {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  background: var(--accent);
+  transform: rotate(45deg);
+}
+.plate-corner.tl { top: -4px; left: -4px; }
+.plate-corner.tr { top: -4px; right: -4px; }
+.plate-corner.bl { bottom: -4px; left: -4px; }
+.plate-corner.br { bottom: -4px; right: -4px; }
+
+/* Printing the CV (or "Save as PDF"): light, single column, A4, nothing but the CV. */
+@media print {
+  @page {
+    size: A4;
+    margin: 13mm 12mm;
+  }
+  :root,
+  [data-theme] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --surface-2: #f6f1e7;
+    --line: #ddd2bd;
+    --ink: #1d1711;
+    --muted: #46392c;
+    --faint: #5b4e40;
+    --accent: #9a7430;
+    --accent-ink: #7a5a12;
+    --chip: #f3ecdd;
+    color-scheme: light;
+  }
+  html,
+  body {
+    background: #ffffff !important;
+  }
+  .print-hide,
+  .gold-strip,
+  .click-ripple {
+    display: none !important;
+  }
+  a {
+    color: inherit !important;
+  }
+  /* The two-column layout of wide screens, so the CV stays dense on paper. */
+  .lg\:grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .lg\:columns-2 {
+    columns: 2;
+  }
+  .lg\:block {
+    display: block;
+  }
+  .lg\:hidden {
+    display: none;
+  }
+  li,
+  dl > div {
+    break-inside: avoid;
+  }
+  h2,
+  h3 {
+    break-after: avoid;
+  }
+}

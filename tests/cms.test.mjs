@@ -35,7 +35,7 @@ check('save from another website -> 403', r.status === 403, r.status);
 r = await req('PUT', '/api/site', { ...A, body: { section: 'admins', data: [] } });
 check('unknown section -> 400', r.status === 400, r.status);
 r = await req('PUT', '/api/site', { ...A, body: { section: 'news', data: [{ date: 'Jan 2027', text: 'x', href: 'javascript:alert(1)' }] } });
-check('javascript: link rejected', r.status === 400 && /Recent updates › update 1 › Link/.test(r.data.message), JSON.stringify(r.data));
+check('javascript: link rejected', r.status === 400 && /News › update 1 › Link/.test(r.data.message), JSON.stringify(r.data));
 r = await req('PUT', '/api/site', { ...A, body: { section: 'news', data: [{ date: 'Jan 2027', text: 'x', href: '//evil.example/x' }] } });
 check('protocol-relative link rejected', r.status === 400, r.status);
 r = await req('PUT', '/api/site', { ...A, body: { section: 'profile', data: { photo: 'javascript:alert(1)', name: 'X' } } });

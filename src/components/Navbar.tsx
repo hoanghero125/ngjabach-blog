@@ -7,12 +7,12 @@ import { useTheme } from '@/context/ThemeContext';
 import Mascot from '@/components/Mascot';
 import { MessageKey, useT } from '@/lib/i18n';
 
-// The blog (/blog, /post/...) still works, but is not in the menu:
-// posts are linked from Recent updates and Projects instead.
+// The blog (/blog, /post/...) still works, but is not in the menu: posts are linked from
+// updates and publications instead. Projects became News (2026-12); /projects redirects to Research.
 const LINKS: { href: string; label: MessageKey }[] = [
   { href: '/', label: 'nav.home' },
   { href: '/research', label: 'nav.research' },
-  { href: '/projects', label: 'nav.projects' },
+  { href: '/news', label: 'nav.news' },
   { href: '/cv', label: 'nav.cv' },
 ];
 
@@ -75,7 +75,7 @@ export default function Navbar() {
     }`;
 
   return (
-    <header className="relative z-10 border-b border-line bg-nav">
+    <header className="print-hide relative z-10 border-b border-line bg-nav">
       <nav aria-label={t('nav.main')} className="mx-auto flex max-w-[1280px] items-center justify-between gap-2 px-6 py-2.5">
         <Link href="/" className="group flex items-center gap-2 font-logo text-[30px] leading-none text-accent-ink">
           <Mascot size={38} className="-my-1 transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105 motion-reduce:transition-none" />

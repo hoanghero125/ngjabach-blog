@@ -62,13 +62,12 @@ export const LINK_ICONS = ['mail', 'github', 'linkedin', 'facebook', 'scholar', 
 export const PROJECT_CATEGORIES = ['Research', 'Competitions', 'Tools & apps'] as const;
 export const PROJECT_STATUSES = ['In progress', 'Under review', 'Accepted', 'Published', 'Shipped'] as const;
 
-export const AWARD_GROUPS = ['University & research', 'Informatics olympiads', 'Mathematics competitions', 'Scholarships'] as const;
-/** How an award shows on the CV: first with its brief, one line in its group, or behind "Show more". */
-export const AWARD_SHOW = ['selected', 'listed', 'more'] as const;
+export const AWARD_GROUPS = ['University & research', 'Informatics olympiads', 'Mathematics competitions', 'Scholarships', 'Community'] as const;
+/** How an award shows on the CV: first with its brief, or one line in its group. Every award shows. */
+export const AWARD_SHOW = ['selected', 'listed'] as const;
 export const AWARD_SHOW_LABELS: Record<(typeof AWARD_SHOW)[number], string> = {
   selected: 'Selected: listed first, with its brief',
   listed: 'Listed: one line in its group',
-  more: 'More: one line, behind "Show more"',
 };
 
 const BRIEF_HELP = 'Two or three lines at most: what it is and why it matters. Shown under the item everywhere.';
@@ -111,7 +110,7 @@ const awardFields: Field[] = [
     options: AWARD_SHOW,
     optionLabels: AWARD_SHOW_LABELS,
     default: 'listed',
-    help: 'Selected: the strongest five to eight. More: the least important, still one click away. Empty counts as Listed.',
+    help: 'Selected: the strongest five to eight. Empty counts as Listed.',
   },
   { key: 'group', label: 'Group', type: 'select', options: AWARD_GROUPS, default: 'University & research', help: 'Empty counts as University & research.' },
   { key: 'note', label: 'Brief', type: 'textarea', max: 420, translate: true, help: 'One sentence: the scale or rank that makes it count. Shown for selected awards.' },
@@ -211,7 +210,7 @@ export const SECTIONS: Section[] = [
   {
     key: 'awards',
     label: 'Honors & awards',
-    description: 'CV page: the selected awards first, each with its brief; then the others by group, one line each; the ones marked More sit behind "Show more". Nothing is ever dropped.',
+    description: 'CV page: the selected awards first, each with its brief; then every other award by group, one line each. Nothing is hidden or dropped.',
     kind: 'list',
     page: '/cv',
     maxItems: 80,

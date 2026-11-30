@@ -2,20 +2,28 @@ const dbConnect = require('../../../lib/db');
 const Blog = require('../../../lib/models/Blog');
 const { requireAuth, getSessionUser } = require('../../../lib/auth');
 const { validateBlogInput } = require('../../../lib/validate');
-const { generateUniqueSlug, refreshPostPages } = require('../../../lib/blogs');
+const { generateUniqueSlug, refreshPostPages, publicPosts } = require('../../../lib/blogs');
+const { stripComments } = require('../../../lib/text');
+const { redirectToCanonical, sharedCache } = require('../../../lib/public-api');
 
 // GET /api/blogs          -> published posts (public)
 // GET /api/blogs?all=1    -> every post including drafts (admin only)
 async function listBlogs(req, res) {
+  if (redirectToCanonical(req, res, { all: ['1'] })) return;
   try {
     await dbConnect();
-    let filter = { published: { $ne: false } };
     if (req.query.all === '1') {
       const user = await getSessionUser(req);
       if (!user) return res.status(401).json({ message: 'Not authenticated' });
-      filter = {};
+      res.setHeader('Cache-Control', 'private, no-store');
+      return res.status(200).json(await Blog.find({}).sort({ order: -1 }));
     }
-    const blogs = await Blog.find(filter).sort({ order: -1 });
+    // Public: published posts only, with HTML comments (the author's notes-to-self) removed.
+    const blogs = await publicPosts.get('all', async () =>
+      (await Blog.find({ published: { $ne: false } }).sort({ order: -1 }).lean()).map((b) => ({ ...b, content: stripComments(b.content || '') }))
+    );
+    // No stale copies: an unpublished post leaves the list within a minute.
+    sharedCache(res, 60, { stale: false });
     return res.status(200).json(blogs);
   } catch (err) {
     console.error('List blogs error:', err);

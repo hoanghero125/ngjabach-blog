@@ -1,4 +1,11 @@
 const Blog = require('./models/Blog');
+const { createMemo } = require('./public-api');
+
+// What the public post APIs remember briefly in a warm function (a burst of requests costs one
+// database read). Cleared on every post change in this instance (refreshPostPages); other instances
+// forget within 15 seconds.
+const publicPosts = createMemo({ ttlMs: 15 * 1000, maxEntries: 1 });
+const postsBySlug = createMemo({ ttlMs: 15 * 1000, maxEntries: 32 });
 
 // Appends -1, -2, ... until the slug is unused by any other post.
 async function generateUniqueSlug(baseSlug, excludeId = null) {
@@ -31,6 +38,8 @@ async function writeOrder(idsTopFirst) {
 // A page that is now a 404 makes res.revalidate reject; that is expected, so failures are
 // only counted. Returns true when every page refreshed.
 async function refreshPostPages(res, slugs = []) {
+  publicPosts.clear();
+  postsBySlug.clear();
   const posts = await Blog.find({ published: { $ne: false } }).select('slug');
   const paths = new Set(['/blog', '/vi/blog']);
   for (const slug of [...slugs, ...posts.map((b) => b.slug)]) {
@@ -42,4 +51,4 @@ async function refreshPostPages(res, slugs = []) {
   return results.every((r) => r.status === 'fulfilled');
 }
 
-module.exports = { generateUniqueSlug, writeOrder, refreshPostPages };
+module.exports = { generateUniqueSlug, writeOrder, refreshPostPages, publicPosts, postsBySlug };

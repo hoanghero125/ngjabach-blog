@@ -6,8 +6,9 @@ import { Field, getSection, SectionKey, viKey } from './schema';
 
 type Result = { value: unknown } | { error: string };
 
-const URL_RE = /^(https?:\/\/[^\s<>"']+|mailto:[^\s<>"']+|\/(?!\/)[^\s<>"']*)$/i;
-const MEDIA_RE = /^(https:\/\/[^\s<>"']+|\/(?!\/)[^\s<>"']*)$/i;
+// No backslash anywhere: browsers read /\evil.com as //evil.com, another site.
+const URL_RE = /^(https?:\/\/[^\s<>"'\\]+|mailto:[^\s<>"'\\]+|\/(?![\/\\])[^\s<>"'\\]*)$/i;
+const MEDIA_RE = /^(https:\/\/[^\s<>"'\\]+|\/(?![\/\\])[^\s<>"'\\]*)$/i;
 const EMAIL_RE = /^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/;
 
 function checkField(field: Field, raw: unknown, path: string): Result {

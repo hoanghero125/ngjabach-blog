@@ -26,6 +26,9 @@ async function dbConnect() {
     const opts = {
       bufferCommands: false,
       serverSelectionTimeoutMS: 8000,
+      // Each serverless instance holds its own pool; keep it small so a burst of
+      // requests cannot exhaust the database's connection limit.
+      maxPoolSize: 5,
     };
 
     cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {

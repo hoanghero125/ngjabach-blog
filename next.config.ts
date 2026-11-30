@@ -23,6 +23,8 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  // HTTPS only, for two years, on every subdomain too (preload is a separate, deliberate step).
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
   ...(isProd ? [{ key: "Content-Security-Policy", value: contentSecurityPolicy }] : []),
 ];
 
@@ -41,14 +43,9 @@ const nextConfig: NextConfig = {
   typescript: {
     ignoreBuildErrors: false,
   },
-  images: {
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: 'dl.imgdrop.io',
-      },
-    ],
-  },
+  // No remote image host: nothing uses next/image, and an allowed public upload host would let anyone
+  // spend the project's image-optimisation quota.
+  images: { unoptimized: true },
   transpilePackages: ['@uiw/react-markdown-preview', '@uiw/react-md-editor'],
   // Projects became News (2026-12): its research systems are on the Research page now.
   // With i18n on, the source also matches /vi/projects and the locale is kept.

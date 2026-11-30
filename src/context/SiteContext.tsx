@@ -1,23 +1,22 @@
 import { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import axios from 'axios';
-import { DEFAULT_SITE } from '@/lib/site/defaults';
-import { localizeSite, toLocale, Locale } from '@/lib/site/localize';
-import { publicSite } from '@/lib/site/public';
+import { toLocale, Locale } from '@/lib/site/localize';
+import { EMPTY_SITE } from '@/lib/site/empty';
 import type { SiteContent } from '@/lib/site/schema';
 
-// Shown until the real content arrives; one language, placeholders removed, like everywhere public.
-const fallback = (locale: Locale) => publicSite(localizeSite(DEFAULT_SITE, locale));
-const SiteContext = createContext<SiteContent>(fallback('en'));
+// Shown until the real content arrives: an empty skeleton, never the built-in content (it would
+// ship its placeholders and unpublished notes to every visitor's browser).
+const SiteContext = createContext<SiteContent>(EMPTY_SITE);
 
 /**
  * Pages with getStaticProps pass `site` (rendered on the server in the page's
  * language, good for search engines). Other pages fetch it in the browser,
- * again whenever the language changes; until it arrives, the built-in content is shown.
+ * again whenever the language changes; until it arrives, an empty skeleton is shown.
  */
 export function SiteProvider({ initial, children }: { initial?: SiteContent; children: ReactNode }) {
   const locale = toLocale(useRouter().locale);
-  const [site, setSite] = useState<SiteContent>(initial ?? fallback(locale));
+  const [site, setSite] = useState<SiteContent>(initial ?? EMPTY_SITE);
   const fetchedFor = useRef<Locale | null>(initial ? locale : null);
 
   useEffect(() => {
@@ -28,7 +27,7 @@ export function SiteProvider({ initial, children }: { initial?: SiteContent; chi
     }
     if (fetchedFor.current === locale) return;
     fetchedFor.current = locale;
-    setSite(fallback(locale));
+    setSite(EMPTY_SITE);
     axios
       .get<SiteContent>(`/api/site?lang=${locale}`)
       .then((res) => {

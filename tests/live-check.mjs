@@ -39,6 +39,15 @@ check('/post/unknown is a 404', (await get('/post/no-such-post-anywhere')).statu
 check('v4: News in the nav, stage marks and figures on the CV, research systems', /href="\/news"/.test(home.text) && /stage-mark full/.test(cv.text) && /<strong[^>]*>13th of 74 teams/.test(cv.text) && /id="systems"/.test((await get('/research')).text), '');
 const projRedirect = await fetch(BASE + '/projects', { redirect: 'manual' });
 check('v4: /projects redirects to /research#systems', projRedirect.status === 307 && /\/research#systems$/.test(projRedirect.headers.get('location') || ''), projRedirect.status);
+const hsts = (await fetch(BASE + '/')).headers.get('strict-transport-security') || '';
+check('security: HSTS covers subdomains', /includeSubDomains/.test(hsts), hsts);
+const blogsApi = await fetch(BASE + '/api/blogs');
+check('security: public post list cached at the CDN, without HTML comments', /s-maxage/.test(blogsApi.headers.get('cache-control') || '') && !/<!--/.test(await blogsApi.text()), blogsApi.headers.get('cache-control'));
+const bust = await fetch(BASE + '/api/blogs?x=' + Date.now(), { redirect: 'manual' });
+check('security: stray query parameters redirect to the canonical address', bust.status === 308, bust.status);
+const chunks = [...home.text.matchAll(/src="(\/_next\/static\/chunks\/pages\/_app-[^"]+\.js)"/g)].map((m) => m[1]);
+const appJs = chunks.length ? await (await fetch(BASE + chunks[0])).text() : '';
+check('security: no built-in content in the browser JavaScript', appJs.length > 0 && !/if VNPT allows it|\[placeholder: author list\]/.test(appJs), chunks[0]);
 for (const p of ['/', '/cv', '/research', '/news', '/blog', '/vi', '/vi/cv']) {
   const r = await get(p);
   check(`${p}: 200, no placeholders or paper names`, r.status === 200 && !/\[placeholder/i.test(r.text) && clean(r.text), r.status);

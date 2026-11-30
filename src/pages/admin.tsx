@@ -90,7 +90,12 @@ const DraggableBlog = ({
     >
       <div className="flex-1">
         <h3 className="flex flex-wrap items-center gap-2 text-lg font-semibold text-ink">
-          <Link href={`/post/${blog.slug}`} target="_blank" className="hover:text-accent-ink hover:underline" title="Open (drafts open as a private preview)">
+          <Link
+            href={blog.published === false ? `/admin/preview/${blog.slug}` : `/post/${blog.slug}`}
+            target="_blank"
+            className="hover:text-accent-ink hover:underline"
+            title={blog.published === false ? 'Open the private preview of this draft' : 'Open the post'}
+          >
             {blog.title}
           </Link>
           {blog.published === false && (

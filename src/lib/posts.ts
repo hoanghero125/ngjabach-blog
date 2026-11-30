@@ -5,6 +5,7 @@
 import dbConnect from '@/lib/db';
 import BlogModel from '@/lib/models/Blog';
 import { isSlug } from '@/lib/validate';
+import { stripComments } from '@/lib/text';
 
 export interface PostData {
   _id: string;
@@ -29,7 +30,7 @@ const plain = (b: Doc): PostData => ({
   _id: String(b._id),
   title: String(b.title || ''),
   slug: String(b.slug || ''),
-  content: String(b.content || ''),
+  content: stripComments(String(b.content || '')), // the author's notes-to-self stay on the server
   createdAt: b.createdAt ? new Date(b.createdAt).toISOString() : new Date(0).toISOString(),
   publishedAt: b.publishedAt ? new Date(b.publishedAt).toISOString() : null,
   published: b.published !== false,
@@ -62,7 +63,8 @@ export async function loadPostPage(slug: string): Promise<{ exists: boolean; pos
   await dbConnect();
   const doc = (await BlogModel.findOne({ slug: { $eq: slug } }).lean()) as Doc | null;
   if (!doc) return none;
-  if (doc.published === false) return { exists: true, post: null, prev: null, next: null };
+  // A draft is not a public page: the same answer as no post at all (no way to learn it exists).
+  if (doc.published === false) return none;
   const list = (await BlogModel.find({ published: { $ne: false } }).sort({ order: -1 }).select('slug title').lean()) as Doc[];
   const i = list.findIndex((b) => b.slug === slug);
   const link = (b?: Doc): PostLink | null => (b ? { slug: String(b.slug), title: String(b.title) } : null);

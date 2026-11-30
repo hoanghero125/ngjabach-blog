@@ -3,6 +3,8 @@ import { privateTerms, repoRoot } from './private-terms.mjs';
 // usage: node tests/site.test.mjs   (server on :3100, FRESH test DB, admin testadmin; see tests/README.md)
 // Checks the CV upgrade: placeholders never public, raw view admin-only, defaults saveable,
 // v3: plain honors (selected / listed / more), VLSP as research, CV layout, frame and cursor, server-rendered blog.
+// Presentation round: thesis-first bio, status as the call to action, papers under review counted on Home,
+// the publication name shown, results in the project briefs, blog categories only when used.
 const BASE = 'http://localhost:3100';
 let fail = 0, n = 0;
 const check = (name, ok, extra = '') => { n++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : '  <-- ' + extra}`); if (!ok) fail++; };
@@ -36,6 +38,11 @@ check('public: each Certificate of Merit is an award (Community)', r.data.awards
 check('public: Chu Van An brief leads with the national olympiad; no IELTS/SAT there', /National Olympiad in Informatics/.test(r.data.education[1].summary) && /Sao Chi Linh/.test(r.data.education[1].summary) && !/IELTS|SAT/.test(r.data.education[1].summary), r.data.education[1].summary);
 check('public: FCT is a club membership, not a scholarship title', r.data.education[2].title === 'Member' && /club/i.test(r.data.education[2].summary), r.data.education[2].title);
 check('public: IELTS and SAT kept under skills', JSON.stringify(r.data.skills).includes('IELTS 7.0') && JSON.stringify(r.data.skills).includes('SAT 1420'), '');
+check('public: status is the call to action, its placeholder removed cleanly', r.data.profile.status === 'Looking for PhD positions', r.data.profile.status);
+check('public: bio opens with the thesis, not the fields', /^I build machine learning that reasons over structure hidden in raw data, often by turning it into a graph\./.test(r.data.profile.bio[0]) && !/mistakes are costly/.test(r.data.profile.bio[0]), r.data.profile.bio[0].slice(0, 90));
+check('public: project briefs end cleanly where a result is still a placeholder', r.data.projects.every((p) => !/\[placeholder/i.test(p.description) && /[.)]$/.test(p.description)), r.data.projects.map((p) => p.description.slice(-20)).join(' | '));
+check('public: BK_DRiLL gives its rank', r.data.projects.some((p) => /placed 8th of more than 50 teams on the private test\.$/.test(p.description)), '');
+check('public: project titles in title case', ['BTS Digital Twin', 'Malware Detection and Analysis Software', 'Personal Website'].every((n) => r.data.projects.some((p) => p.name === n)), r.data.projects.map((p) => p.name).join(' | '));
 check('public: bio is two short paragraphs, VLSP with research, contests apart', r.data.profile.bio.length === 2 && /12th VLSP workshop/.test(r.data.profile.bio[1]) && /Outside research, I compete/.test(r.data.profile.bio[1]) && r.data.profile.bio.join(' ').length < 600, r.data.profile.bio.join(' ').length);
 check('public: five tags, no unsupported ones', r.data.profile.interests.length === 5 && !r.data.profile.interests.some((x) => /Explainable/i.test(x)), r.data.profile.interests.join(', '));
 check('public: courses and all 11 service entries kept (class roles split)', r.data.courses.length === 2 && r.data.service.length === 11, [r.data.courses.length, r.data.service.length].join('/'));
@@ -91,7 +98,7 @@ check('projects restored', r.status === 200, r.status);
 // ---------- Rendering ----------
 const cv = await page('/cv');
 const rawCv = (await req('GET', '/cv')).text;
-check('/cv: year ranges kept on one line (word joiners)', /2021\u2060–\u20602022/.test(rawCv), '');
+check('/cv: year ranges kept on one line, titles and briefs (word joiners)', /\(2022\u2060–\u20602024\)/.test(rawCv), '');
 check('/cv: selected honors in a row-major grid, OlpAI then Viettel then VOI', (() => { const h = cv.slice(cv.indexOf('>Selected<'), cv.indexOf('id="honors-all"')); const o = h.indexOf('(OlpAI) 2026'), v = h.indexOf('Viettel AI Race 2026'), n = h.indexOf('National Olympiad in Informatics'); return o > 0 && o < v && v < n; })() && /grid gap-x-12 lg:grid-cols-2/.test(cv), '');
 check('/cv: honor groups flow in two balanced columns, in group order', (() => { const h = cv.slice(cv.indexOf('id="honors-all"')); const u = h.indexOf('University &amp; research'), inf = h.indexOf('Informatics olympiads'), m = h.indexOf('Mathematics competitions'), sc = h.indexOf('>Scholarships<'), co = h.indexOf('>Community<'); return u > 0 && u < inf && inf < m && m < sc && sc < co; })() && /id="honors-all" class="gap-x-12 pt-1 lg:columns-2"/.test(cv), '');
 check('/cv: service and courses compact (organisation on the title line)', /<span class="font-semibold text-ink">Class President<\/span><span class="text-\[13.5px\] text-muted">, (<!-- -->)?Class IT1-04/.test(cv), '');
@@ -123,7 +130,8 @@ check('/cv: wider page (1280 px)', /max-w-\[1280px\]/.test(cv), '');
 check('/cv: research roles say what Bach does', /including MalFast/.test(cv) && /HERMES, a first-author paper accepted at CITA 2026/.test(cv), '');
 check('gold strips on public pages', /class="gold-strip gold-strip-left"/.test(cv) && /class="gold-strip gold-strip-right"/.test(cv), '');
 check('/cv two columns + sections', /lg:grid-cols-2/.test(cv) && /Selected research projects/.test(cv) && /Courses/.test(cv) && /Leadership &amp; service/.test(cv), '');
-check('/cv scholarships listed per school year', ['2021–2022', '2022–2023', '2023–2024'].every((y) => cv.includes(`Sao Chi Linh Scholarship, school year ${y}`)) && /Vallet Scholarship, school year 2021–2022/.test(cv), '');
+check('/cv scholarships: one line per school year, the year only in the date column', (cv.match(/>Sao Chi Linh Scholarship</g) || []).length === 3 && />Vallet Scholarship</.test(cv) && !/Scholarship, school year/.test(cv), (cv.match(/>Sao Chi Linh Scholarship</g) || []).length);
+check('/cv: the publication name under the heading', /Published as (<!-- -->)?<span class="font-semibold text-ink">Gia-Bach Nguyen<\/span>/.test(cv), '');
 check('/cv never says "Third Place"', !/Third Place/i.test(cv), '');
 const home = await page('/');
 check('home: Recent updates heading', /Recent updates/.test(home), '');
@@ -132,11 +140,18 @@ check('home: 5 updates shown + Show all (15)', /Show all \(15\)/.test(home), '')
 check('home: no highlight tiles', !/award-card|Highlights/.test(home), '');
 check('home: selected publications before recent updates', home.indexOf('id="pub-h"') > 0 && home.indexOf('id="pub-h"') < home.indexOf('id="news-h"'), '');
 check('home: VLSP update links to the CV research projects', /href="\/cv#projects"/.test(home), '');
+check('home: status pill is the call to action, no dangling comma', /Looking for PhD positions<\/p>/.test(home) && !/First-author paper at CITA 2026, OlpAI/.test(home), '');
+check('home: papers under review counted under the publications', /href="\/research#under-review"[^>]*>Three more papers under review(<!-- -->)? →</.test(home) && home.indexOf('under-review') < home.indexOf('id="news-h"'), home.match(/.{60}under-review.{80}/)?.[0]);
+check('home: publication name under the name, and in the title', /Published as (<!-- -->)?<span class="font-semibold text-ink">Gia-Bach Nguyen<\/span>/.test(home) && /<title[^>]*>Nguyễn Gia Bách \(Gia-Bach Nguyen\)<\/title>/.test(home), home.match(/<title[^>]*>[^<]*<\/title>/)?.[0]);
+const research = await page('/research');
+check('/research: the under-review list has its anchor', /id="under-review"/.test(research), '');
+check('/research: sidebar shows the publication name', /Published as/.test(research), '');
 check('nav has no Blog link', !/href="\/blog"[^>]*>Blog</.test(home), '');
 check('mascot in nav', /\/img\/roland\/roland-256\.png/.test(home), '');
 check('favicon links', /apple-touch-icon/.test(home) && /icon-192\.png/.test(home), '');
 r = await req('GET', '/blog');
 check('/blog still served', r.status === 200, r.status);
+check('/blog: no category filter while no post has a category', !/aria-label="Categories"/.test(r.text) && !/Paper explainers/.test(r.text), '');
 const projects = await page('/projects');
 check('projects: Competitions filter + status pills', /Competitions/.test(projects) && /Accepted/.test(projects) && /Second Prize, SCIC Q1 2026/.test(projects) && /VLSP 2026 Machine Translation/.test(projects) && /VLSP 2026 Spatial Reasoning QA/.test(projects), '');
 check('projects: no trophy icon on highlights', !/lucide-award/.test(projects), '');
@@ -185,7 +200,7 @@ for (const p of ['/vi', '/vi/cv', '/vi/research', '/vi/projects', '/vi/blog']) {
 const enCv = await page('/cv'), viCv = await page('/vi/cv');
 check('/cv is English (lang=en)', /<html lang="en"/.test(enCv) && /Curriculum Vitae/.test(enCv), '');
 check('/vi/cv is Vietnamese: headings', /Lý lịch khoa học/.test(viCv) && /Giải thưởng và thành tích/.test(viCv) && /Quá trình đào tạo/.test(viCv), '');
-check('/vi/cv is Vietnamese: content', /Học bổng Sao Chí Linh năm học 2021-2022/.test(viCv) && /Dịch máy VLSP 2026/.test(viCv) && /Trợ lý nghiên cứu AI/.test(viCv) && />Tiêu biểu</.test(viCv) && /GPA 3,8\/4,0/.test(viCv), '');
+check('/vi/cv is Vietnamese: content', />Học bổng Sao Chí Linh</.test(viCv) && !/năm học 20\d\d-20/.test(viCv) && /Dịch máy VLSP 2026/.test(viCv) && /Trợ lý nghiên cứu AI/.test(viCv) && />Tiêu biểu</.test(viCv) && /GPA 3,8\/4,0/.test(viCv), '');
 check('/vi: the advisor name with diacritics; teammates no longer named', /Lương Văn Thiện/.test(viCv) && !(await req('GET', '/api/site?lang=vi')).data.awards.some((a) => /Nguyễn Lê Nam/.test(a.note)), '');
 check('/vi/cv: withheld note and HERMES result in Vietnamese', /giữ kín tên và nơi gửi/.test(viCv) && /AUROC 85,9/.test(viCv), '');
 check('/vi/cv: ranges use a hyphen', !/\d–\d/.test(viCv.replace(/<script[\s\S]*?<\/script>/g, '')), viCv.replace(/<script[\s\S]*?<\/script>/g, '').match(/.{30}\d–\d.{10}/)?.[0]);
@@ -198,6 +213,7 @@ const enApi = (await req('GET', '/api/site')).data;
 check('/api/site default is English, no twins', enApi.education[0].title === 'B.Sc. in Computer Science' && !JSON.stringify(enApi).includes('Vi"'), '');
 const viHome = await page('/vi');
 check('/vi home: Vietnamese UI + status', /Cập nhật gần đây/.test(viHome) && !/Thành tích nổi bật/.test(viHome) && /Xem tất cả \(15\)/.test(viHome), '');
+check('/vi home: status, papers under review and publication name in Vietnamese', /Đang tìm vị trí nghiên cứu sinh tiến sĩ<\/p>/.test(viHome) && /Thêm ba bài báo đang phản biện/.test(viHome) && /Tên trên các bài báo: (<!-- -->)?<span class="font-semibold text-ink">Gia-Bach Nguyen/.test(viHome), '');
 check('/vi 404 in Vietnamese', /Trang này không có trong thư viện/.test(await (await fetch(BASE + '/vi/khong-co')).text()), '');
 // The Vietnamese twin is validated like its English field.
 r = await req('PUT', '/api/site', { cookie, headers: H, body: { section: 'news', data: [{ date: 'x', text: 'ok', textVi: { $gt: '' } }] } });
@@ -244,6 +260,16 @@ check('draft: public API still hides it', (await req('GET', `/api/blogs/slug/${S
 check('draft: admin preview API returns it', (await req('GET', `/api/blogs/slug/${SLUG}`, { cookie })).status === 200, '');
 r = await req('DELETE', `/api/blogs/${postId}`, { cookie, headers: H });
 check('post deleted', r.status === 200, r.status);
+{
+  const made = [];
+  for (const [slug, category] of [['cat-check-notes', 'ml-notes'], ['cat-check-journey', 'journey']]) {
+    const c = await req('POST', '/api/blogs', { cookie, headers: H, body: { title: `Category check ${category}`, slug, content: 'Body.', tags: [], category, published: true } });
+    if (c.status === 201) made.push(c.data._id || c.data.blog?._id || c.data.data?._id);
+  }
+  const bl = await page('/blog');
+  check('/blog: only the categories in use', made.length === 2 && /aria-label="Categories"/.test(bl) && /ML notes &amp; tutorials/.test(bl) && /Journey &amp; personal/.test(bl) && !/Paper explainers/.test(bl) && !/Paper reading notes/.test(bl), made.length);
+  for (const id of made) if (id) await req('DELETE', `/api/blogs/${id}`, { cookie, headers: H });
+}
 check('/post of a deleted post is a 404', (await req('GET', `/post/${SLUG}`)).status === 404, '');
 check('/post of an unknown slug is a 404', (await req('GET', '/post/no-such-post-anywhere')).status === 404, '');
 check('/post of an invalid slug is a 404', (await req('GET', '/post/Not_A_Slug!')).status === 404, '');

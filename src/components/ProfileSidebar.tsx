@@ -4,6 +4,7 @@ import { Download } from 'lucide-react';
 import { useSite } from '@/context/SiteContext';
 import { LinkIcon } from '@/components/Icons';
 import { useT } from '@/lib/i18n';
+import { PublishedAs } from '@/components/Blocks';
 
 interface Props {
   /** Extra block under the profile, e.g. an "On this page" list. */
@@ -30,6 +31,7 @@ export default function ProfileSidebar({ children, showLinks = true, onCvPage = 
         />
         <div>
           <p className={`soft mb-1.5 font-display text-[25px] font-semibold leading-tight lg:text-[27px] ${nameInTitle ? 'lg:hidden' : ''}`}>{profile.name}</p>
+          <PublishedAs className={`-mt-1 mb-2 text-[13px] ${nameInTitle ? 'lg:hidden' : ''}`} />
           <ul className="m-0 flex flex-col gap-1.5 text-sm leading-snug">
             {profile.roles.map((role) => {
               // "AI Research Assistant, Business AI Lab, NEU": the role, then where.

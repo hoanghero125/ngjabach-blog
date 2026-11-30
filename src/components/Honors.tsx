@@ -62,7 +62,7 @@ export function HonorsList({ awards }: { awards: Award[] }) {
       {groups.length > 0 && (
         <div id="honors-all" className="gap-x-12 pt-1 lg:columns-2">
           {groups.map((group) => (
-            <div key={group.name} className="pb-3">
+            <div key={group.name} className="break-inside-avoid pb-3">
               <Label>{t.value(group.name)}</Label>
               <ul>
                 {group.items.map((a, i) => (

@@ -25,7 +25,13 @@ const vi = await get('/vi/cv');
 check('/vi/cv Vietnamese', vi.status === 200 && /<html lang="vi"/.test(vi.text) && /Dịch máy VLSP 2026/.test(vi.text) && /Lương Văn Thiện/.test(vi.text), vi.status);
 const home = await get('/');
 check('home: publications before updates, no highlights', home.text.indexOf('id="pub-h"') > 0 && home.text.indexOf('id="pub-h"') < home.text.indexOf('id="news-h"') && !/award-card/.test(home.text), '');
+check('home: papers under review counted, publication name shown', /href="\/research#under-review"/.test(home.text) && /Published as/.test(home.text) && /\(Gia-Bach Nguyen\)<\/title>/.test(home.text), '');
+check('/cv: scholarship titles without the year; BK_DRiLL rank', !/Scholarship, school year/.test(cv.text) && /8th of more than 50 teams/.test(cv.text), '');
+// The Profile is saved in the admin, so these two follow only once Bach runs the design folder's apply-live-copy.mjs.
+check('profile: thesis-first bio (after apply-live-copy)', /^I build machine learning that reasons over structure/.test(api.profile.bio[0]), api.profile.bio[0].slice(0, 60));
+check('profile: status is the PhD call to action (after apply-live-copy)', /^Looking for PhD positions/.test(api.profile.status), api.profile.status);
 const post = await get('/post/hermes-when-clinical-notes-become-a-knowledge-graph');
+check('post: duplicate sentence gone (after apply-live-copy)', !/Always keeping the higher-scoring candidate/.test(post.text), '');
 check('post is server-rendered (title, body, description in HTML)', post.status === 200 && /<title[^>]*>HERMES/.test(post.text) && /MIMIC-III/.test(post.text) && /<meta name="description"/.test(post.text), post.status);
 const blog = await get('/blog');
 check('/blog lists the post in its HTML', /HERMES: When Clinical Notes/.test(blog.text), '');

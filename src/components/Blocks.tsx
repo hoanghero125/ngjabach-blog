@@ -20,6 +20,26 @@ export function PageTitle({ children }: { children: ReactNode }) {
   return <h1 className="soft m-0 font-display text-[34px] font-semibold leading-tight md:text-[38px]">{children}</h1>;
 }
 
+/** A paper still under review, in preparation or submitted (listed apart from the published ones). */
+export const isPending = (status: string) => /review|prep|submitted/i.test(status);
+
+/** The name on the papers when it differs from the site name ("Nguyễn Gia Bách" publishes as
+ *  "Gia-Bach Nguyen"), so a reader who searched for the paper's name knows they are in the right place. */
+export function PublishedAs({ className = '' }: { className?: string }) {
+  const { profile } = useSite();
+  const t = useT();
+  const own = profile.authorName.trim();
+  if (!own || own.normalize('NFC') === profile.name.trim().normalize('NFC')) return null;
+  const [before, after] = t('profile.publishedAs').split('{name}');
+  return (
+    <p className={`m-0 text-[14px] text-muted ${className}`}>
+      {before}
+      <span className="font-semibold text-ink">{own}</span>
+      {after}
+    </p>
+  );
+}
+
 /** Section title over a thin rule with a short gold segment, like a bookmark ribbon. */
 export function SectionHeading({ id, children, action, dense = false }: { id: string; children: ReactNode; action?: ReactNode; dense?: boolean }) {
   return (
@@ -233,7 +253,7 @@ export function Entry({ title, date, org, brief, flow = false, compact = false }
         {date && <span className="whitespace-nowrap text-[12.5px] font-semibold tabular-nums text-muted">{date}</span>}
       </div>
       {!compact && org && <p className="m-0 mt-0.5 text-[13px] leading-snug text-muted">{org}</p>}
-      {brief && <p className="m-0 mt-1 text-[13px] leading-relaxed text-faint">{brief}</p>}
+      {brief && <p className="m-0 mt-1 text-[13px] leading-relaxed text-faint">{keepRanges(brief)}</p>}
     </li>
   );
 }

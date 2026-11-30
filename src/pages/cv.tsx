@@ -1,7 +1,7 @@
 import Head from 'next/head';
 import { Download } from 'lucide-react';
 import type { GetStaticProps } from 'next';
-import { Entry, PublicationItem, SectionHeading } from '@/components/Blocks';
+import { Entry, PublicationItem, PublishedAs, SectionHeading } from '@/components/Blocks';
 import { HonorsList } from '@/components/Honors';
 import { LinkIcon } from '@/components/Icons';
 import { useSite } from '@/context/SiteContext';
@@ -96,6 +96,7 @@ export default function CV() {
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <p className="m-0 text-[11.5px] font-bold uppercase tracking-[0.18em] text-accent-ink">{t('cv.title')}</p>
             <h1 className="soft m-0 font-display text-[34px] font-semibold leading-tight">{profile.name}</h1>
+            <PublishedAs className="-mt-1" />
             <p className="m-0 text-[14px] leading-relaxed text-muted">{[...profile.roles, profile.location].filter(Boolean).join(' · ')}</p>
             <ul aria-label={t('cv.contact')} className="flex flex-wrap gap-x-5 gap-y-1 text-[13.5px]">
               {profile.email && (

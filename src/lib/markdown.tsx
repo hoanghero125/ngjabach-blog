@@ -29,15 +29,50 @@ const sanitizeSchema = {
 
 export const remarkPlugins: PluggableList = [remarkGfm, remarkMath, remarkEmoji];
 
+type HastNode = { type: string; properties?: Record<string, unknown>; children?: HastNode[] };
+
+/**
+ * After sanitising: drop ids that could stand in for the page's own elements (an author-written
+ * <div id="__NEXT_DATA__"> would be found before Next's real one), every `name` attribute (it can
+ * shadow document methods), and links or images whose address starts like an internal one but is
+ * read as another site (/\evil.com and //evil.com); write external links in full, https://...
+ */
+function rehypeHarden() {
+  const offSite = /^\s*(\\|\/[\/\\])/;
+  return (tree: HastNode) => {
+    const visit = (node: HastNode) => {
+      const p = node.properties;
+      if (node.type === 'element' && p) {
+        if (typeof p.id === 'string' && p.id.startsWith('__')) delete p.id;
+        // name="..." on an image or form becomes a property of `document` (name="getElementById" breaks the page).
+        delete p.name;
+        for (const key of ['href', 'src']) if (typeof p[key] === 'string' && offSite.test(p[key] as string)) delete p[key];
+      }
+      node.children?.forEach(visit);
+    };
+    visit(tree);
+  };
+}
+
 // Order matters: sanitize the author's HTML first, then add heading ids, math
 // and code highlighting (which produce trusted markup).
 export const rehypePlugins: PluggableList = [
   rehypeRaw,
   [rehypeSanitize, sanitizeSchema],
   rehypeSlug,
+  rehypeHarden,
   rehypeKatex,
   rehypeHighlight,
 ];
+
+/** Decodes a #fragment; a malformed one (#%) is used as written instead of crashing the page. */
+export const decodeHash = (hash: string) => {
+  try {
+    return decodeURIComponent(hash);
+  } catch {
+    return hash;
+  }
+};
 
 export { readingTime, stripComments } from './text';
 
@@ -92,7 +127,7 @@ export function CodeBlock({ children }: { children?: React.ReactNode }) {
 const scrollToHash = (e: React.MouseEvent, hash: string) => {
   e.preventDefault();
   history.pushState(null, '', hash);
-  document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: 'smooth' });
+  document.getElementById(decodeHash(hash.slice(1)))?.scrollIntoView({ behavior: 'smooth' });
 };
 
 function HeadingAnchor({ id }: { id?: string }) {

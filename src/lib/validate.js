@@ -2,6 +2,8 @@
 // it may be a string, a number, an array or a MongoDB operator object such as
 // {"$ne": null}. Only plain strings of sane length pass.
 
+const { hasUnclosedComment } = require('./text');
+
 // Keep in sync with src/lib/categories.ts.
 const CATEGORY_SLUGS = ['paper-explainer', 'ml-notes', 'paper-reading', 'journey'];
 
@@ -33,6 +35,9 @@ function validateBlogInput(body) {
 
   if (typeof content !== 'string' || !content.trim()) return { error: 'Content is required' };
   if (content.length > LIMITS.content) return { error: 'Content is too long' };
+  if (hasUnclosedComment(content)) {
+    return { error: 'A note "<!--" is not closed with "-->": close it, or the rest of the note would be published.' };
+  }
 
   if (!Array.isArray(tags) || tags.some((t) => typeof t !== 'string')) {
     return { error: 'Tags must be a list of text values' };

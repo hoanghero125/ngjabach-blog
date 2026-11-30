@@ -9,7 +9,6 @@ import { ListEditor, ObjectEditor } from '@/components/admin/FieldEditor';
 import { errorClass, primaryButton, secondaryButton } from '@/components/admin/ui';
 import { SECTIONS, SectionKey, SiteContent } from '@/lib/site/schema';
 import { countPlaceholders } from '@/lib/site/public';
-import { DEFAULT_SITE } from '@/lib/site/defaults';
 
 type Draft = Record<string, unknown>;
 
@@ -21,6 +20,8 @@ export default function SiteContentAdmin() {
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [loadError, setLoadError] = useState('');
+  // The built-in content comes from the server (admin only): it is not bundled into the page.
+  const [builtIn, setBuiltIn] = useState<SiteContent | null>(null);
 
   useEffect(() => {
     if (status !== 'authenticated') return;
@@ -34,6 +35,10 @@ export default function SiteContentAdmin() {
         if (axios.isAxiosError(err) && err.response?.status === 401) return handleUnauthorized();
         setLoadError('Could not load the site content. Please refresh.');
       });
+    axios
+      .get<SiteContent>('/api/site?defaults=1')
+      .then((res) => setBuiltIn(res.data))
+      .catch(() => setBuiltIn(null));
   }, [status, handleUnauthorized]);
 
   const dirty = useMemo(() => {
@@ -84,11 +89,11 @@ export default function SiteContentAdmin() {
   // Puts the content that ships with the code (src/lib/site/defaults.ts) into the form.
   // Nothing is saved until you press Save, and Discard undoes it.
   const useBuiltIn = () => {
-    if (!draft) return;
-    setDraft({ ...draft, [current]: JSON.parse(JSON.stringify(DEFAULT_SITE[current])) });
+    if (!draft || !builtIn) return;
+    setDraft({ ...draft, [current]: JSON.parse(JSON.stringify(builtIn[current])) });
     setMessage({ kind: 'ok', text: 'Built-in content loaded into the form. Review it, then Save (or Discard).' });
   };
-  const builtInDiffers = draft ? JSON.stringify(draft[current]) !== JSON.stringify(DEFAULT_SITE[current]) : false;
+  const builtInDiffers = draft && builtIn ? JSON.stringify(draft[current]) !== JSON.stringify(builtIn[current]) : false;
 
   const switchTo = (key: SectionKey) => {
     setCurrent(key);

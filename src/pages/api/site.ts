@@ -8,15 +8,21 @@ import { localizeSite, toLocale } from '@/lib/site/localize';
 import { validateSection } from '@/lib/site/validate';
 import { DEFAULT_SITE } from '@/lib/site/defaults';
 import { SECTION_KEYS } from '@/lib/site/schema';
+import { createMemo, redirectToCanonical, sharedCache } from '@/lib/public-api';
+
+// The stored content, remembered briefly by a warm function for the public view; cleared on save.
+const stored = createMemo({ ttlMs: 15 * 1000, maxEntries: 1 });
 
 // GET  /api/site[?lang=vi]             -> all site content in one language, placeholders removed (public)
 // GET  /api/site?raw=1                 -> as stored, both languages, placeholders kept (admin only)
+// GET  /api/site?defaults=1            -> the built-in content, for "Use built-in content" (admin only)
 // PUT  /api/site { section, data }     -> save one section (admin only)
 
 async function getSite(req: NextApiRequest, res: NextApiResponse) {
-  res.setHeader('Cache-Control', 'no-store');
+  if (redirectToCanonical(req, res, { lang: ['en', 'vi'], raw: ['1'], defaults: ['1'] })) return;
+  res.setHeader('Cache-Control', 'private, no-store');
   let raw = false;
-  if (req.query.raw === '1') {
+  if (req.query.raw === '1' || req.query.defaults === '1') {
     let user = null;
     try {
       user = await getSessionUser(req);
@@ -25,12 +31,16 @@ async function getSite(req: NextApiRequest, res: NextApiResponse) {
       return res.status(503).json({ message: 'Server busy, please retry' });
     }
     if (!user) return res.status(401).json({ message: 'Not signed in' });
+    // The built-in content, with its placeholders and unpublished notes, goes to the admin only
+    // (it is no longer bundled into the pages' JavaScript).
+    if (req.query.defaults === '1') return res.status(200).json(DEFAULT_SITE);
     raw = true;
   }
+  if (!raw) sharedCache(res);
   const locale = toLocale(req.query.lang);
   const view = (site: typeof DEFAULT_SITE) => (raw ? site : publicSite(localizeSite(site, locale)));
   try {
-    return res.status(200).json(view(await getSiteContent()));
+    return res.status(200).json(view(raw ? await getSiteContent() : await stored.get('site', getSiteContent)));
   } catch (err) {
     // The admin must never mistake the defaults for what is saved (saving them would overwrite it).
     if (raw) return res.status(503).json({ message: 'Could not read the saved content, please retry' });
@@ -54,6 +64,7 @@ async function saveSection(req: NextApiRequest, res: NextApiResponse) {
       { $set: { [`data.${section}`]: result.value, updatedAt: new Date() } },
       { upsert: true }
     );
+    stored.clear();
   } catch (err) {
     console.error('Site content save failed:', err);
     return res.status(500).json({ message: 'Server error' });

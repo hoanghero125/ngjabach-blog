@@ -8,6 +8,7 @@ touch the real database. Each suite prints one PASS or FAIL line per check and e
 | `site.test.mjs` | Site content and CV: placeholders never public, masked papers, honors, layout markers, English and Vietnamese, the server-rendered blog and its refresh, leak scans of pages, API and JS bundle |
 | `api.test.mjs` | Login, sessions and cookies, CSRF and injection guards, post validation, create, reorder, update and delete |
 | `cms.test.mjs` | Admin site content (validation, defaults fallback, page refresh) and media uploads |
+| `security.test.mjs` | The 2026-12-01 audit fixes: login limits under bursts, trusted device, drafts as 404, notes-to-self kept on the server, canonical cached public reads, link and markdown hardening, token shape, no built-in content in the browser JavaScript, HSTS |
 | `live-check.mjs` | Read-only checks of the live site after a deploy (`node tests/live-check.mjs [base]`) |
 | `reset-site.mjs` | Drops saved content in the test DB and refreshes the pages (before screenshots) |
 | `shoot.mjs` | Full-page screenshots through headless Chrome (`path@theme@width` specs) |
@@ -22,7 +23,7 @@ node tests/start-db.mjs &                  # throwaway DB on port 27999; leave i
 MONGODB_URI=mongodb://127.0.0.1:27999/ngjb_test JWT_SECRET=local-test-secret-0123456789abcdef npx next build
 MONGODB_URI=mongodb://127.0.0.1:27999/ngjb_test JWT_SECRET=local-test-secret-0123456789abcdef node node_modules/next/dist/bin/next start -p 3100 &
 printf 'testadmin\ncorrect-horse-battery\ncorrect-horse-battery\n' | MONGODB_URI=mongodb://127.0.0.1:27999/ngjb_test node scripts/create-admin.mjs
-node tests/site.test.mjs && node tests/api.test.mjs && node tests/cms.test.mjs
+node tests/site.test.mjs && node tests/api.test.mjs && node tests/cms.test.mjs && node tests/security.test.mjs
 ```
 
 - Run the suites on a FRESH database, in that order: they save and restore content, and a re-run on the

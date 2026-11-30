@@ -280,7 +280,7 @@ check('/post refreshed right after the edit', /Edited body after save/.test(awai
 r = await req('PUT', `/api/blogs/${postId}`, { cookie, headers: H, body: { ...post, content: 'Draft body, admin only.', published: false } });
 check('post turned into a draft', r.status === 200, r.status);
 ph = await req('GET', `/post/${SLUG}`);
-check('draft: the page has no body in its HTML (the admin preview loads it in the browser)', ph.status === 200 && !/Draft body, admin only/.test(ph.text), ph.status);
+check('draft: the public page is a 404 like a missing post (preview at /admin/preview)', ph.status === 404 && !/Draft body, admin only/.test(ph.text), ph.status);
 check('draft: gone from /blog', !/Server Rendered Check/.test(await page('/blog')), '');
 check('draft: public API still hides it', (await req('GET', `/api/blogs/slug/${SLUG}`)).status === 404, '');
 check('draft: admin preview API returns it', (await req('GET', `/api/blogs/slug/${SLUG}`, { cookie })).status === 200, '');

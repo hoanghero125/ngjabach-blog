@@ -31,8 +31,12 @@ function cookieAttributes(maxAge) {
   return parts.join('; ');
 }
 
+function sessionCookie(token) {
+  return `${COOKIE_NAME}=${token}; ${cookieAttributes(MAX_AGE_SECONDS)}`;
+}
+
 function setSessionCookie(res, token) {
-  res.setHeader('Set-Cookie', `${COOKIE_NAME}=${token}; ${cookieAttributes(MAX_AGE_SECONDS)}`);
+  res.setHeader('Set-Cookie', sessionCookie(token));
 }
 
 function clearSessionCookie(res) {
@@ -62,6 +66,9 @@ async function getSessionUser(req) {
   } catch {
     return null;
   }
+  // Only a well-formed token gets as far as the database: the subject must be a user id (a 24-hex
+  // string, never an object such as {"$ne": null}) and the version a number.
+  if (typeof payload?.sub !== 'string' || !/^[a-f0-9]{24}$/i.test(payload.sub) || typeof payload.ver !== 'number') return null;
   await dbConnect();
   const user = await User.findById(payload.sub).select('username tokenVersion');
   // tokenVersion is bumped on logout / password reset, which revokes old sessions.
@@ -92,6 +99,7 @@ function requireAuth(handler) {
 module.exports = {
   COOKIE_NAME,
   signSession,
+  sessionCookie,
   setSessionCookie,
   clearSessionCookie,
   isSameOrigin,

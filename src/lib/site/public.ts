@@ -24,11 +24,32 @@ export const countPlaceholders = (value: unknown): number => {
   return 0;
 };
 
+const SEPARATORS = ',;:·–—';
+const isSpace = (c: string) => /\s/.test(c);
+
+/** Removes each placeholder and the separator before it, scanning back by hand (no backtracking regex). */
+function dropPlaceholders(s: string): string {
+  let out = '';
+  let last = 0;
+  for (const m of s.matchAll(/\[placeholder[^\]]*\]?/gi)) {
+    const before = s.slice(last, m.index);
+    let end = before.length;
+    while (end > 0 && isSpace(before[end - 1])) end--;
+    if (end > 0 && SEPARATORS.includes(before[end - 1])) {
+      end--;
+      while (end > 0 && isSpace(before[end - 1])) end--;
+    }
+    out += before.slice(0, end) + ' ';
+    last = (m.index ?? 0) + m[0].length;
+  }
+  return out + s.slice(last);
+}
+
 function cleanText(s: string): string {
   if (!/\[placeholder/i.test(s)) return s;
-  return s
-    .replace(/\s*[,;:·–—]?\s*\[placeholder[^\]]*\]?/gi, ' ') // the placeholder and the separator before it
-    .replace(/\(\s+\)/g, ' ') // brackets left empty by it
+  return dropPlaceholders(s)
+    .replace(/\s{2,}/g, ' ') // first, so no later pattern meets a long whitespace run
+    .replace(/\( \)/g, ' ') // brackets left empty by it
     .replace(/\s{2,}/g, ' ')
     .replace(/\s+([,.;:)])/g, '$1')
     .trim()

@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import ProfileSidebar from '@/components/ProfileSidebar';
-import { PageTitle, PublicationItem, SectionHeading, SidebarLayout } from '@/components/Blocks';
+import { isPending, PageTitle, PublicationItem, SectionHeading, SidebarLayout } from '@/components/Blocks';
 import { useT } from '@/lib/i18n';
 import { toLocale } from '@/lib/site/localize';
 import type { GetStaticProps } from 'next';
@@ -11,7 +11,6 @@ export default function Research() {
   const t = useT();
   const { profile, publications, ongoingWork } = useSite();
   // Accepted and published papers sit under their year; under review or in preparation below.
-  const isPending = (status: string) => /review|prep|submitted/i.test(status);
   const published = publications.filter((p) => !isPending(p.status));
   const pending = publications.filter((p) => isPending(p.status));
   const years = [...new Set(published.map((p) => p.year))].sort((a, b) => b - a);
@@ -70,7 +69,7 @@ export default function Research() {
               </div>
             ))}
             {pending.length > 0 && (
-              <div>
+              <div id="under-review" className="scroll-mt-6">
                 <h3 className="mb-2.5 mt-6 text-[13px] font-bold uppercase tracking-[0.16em] text-faint">{t('research.underReview')}</h3>
                 <p className="-mt-1 mb-2.5 text-[13px] text-faint">{t('pub.withheld')}</p>
                 {/* Masked papers have little to show: a plain list, not cards, and no status pill under this heading. */}

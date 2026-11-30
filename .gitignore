@@ -12,6 +12,9 @@
 
 # testing
 /coverage
+/tests/node_modules
+/tests/private-terms.txt
+/tests/shots
 
 # next.js
 /.next/

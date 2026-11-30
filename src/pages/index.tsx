@@ -2,7 +2,7 @@ import Head from 'next/head';
 import Link from 'next/link';
 import { useState } from 'react';
 import ProfileSidebar from '@/components/ProfileSidebar';
-import { PageTitle, PublicationItem, SectionHeading, SidebarLayout, TextLink } from '@/components/Blocks';
+import { isPending, PageTitle, PublicationItem, PublishedAs, SectionHeading, SidebarLayout, TextLink } from '@/components/Blocks';
 import { useT } from '@/lib/i18n';
 import { toLocale } from '@/lib/site/localize';
 import type { GetStaticProps } from 'next';
@@ -10,18 +10,30 @@ import { useSite } from '@/context/SiteContext';
 import { loadSiteForPage } from '@/lib/site/load';
 
 const UPDATES_SHOWN = 5;
+const NUMBER_WORDS = {
+  en: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'],
+  vi: ['', 'một', 'hai', 'ba', 'bốn', 'năm', 'sáu', 'bảy', 'tám', 'chín'],
+};
 
 export default function Home() {
   const t = useT();
   const { profile, news, publications } = useSite();
   const [showAll, setShowAll] = useState(false);
   const selected = publications.filter((p) => p.selected);
+  // Papers under review are not on Home; one line says how many wait on the Research page.
+  const underReview = publications.filter((p) => !p.selected && isPending(p.status)).length;
+  const underReviewLine =
+    underReview === 1
+      ? t('home.moreUnderReviewOne')
+      : t('home.moreUnderReview', { n: NUMBER_WORDS[t.locale][underReview] || underReview });
   const updates = showAll ? news : news.slice(0, UPDATES_SHOWN);
+  const ownName = profile.authorName.trim();
+  const title = ownName && ownName !== profile.name ? `${profile.name} (${ownName})` : profile.name;
 
   return (
     <>
       <Head>
-        <title>{profile.name}</title>
+        <title>{title}</title>
       </Head>
       <SidebarLayout sidebar={<ProfileSidebar nameInTitle />}>
         <section aria-label={t('home.about')} className="flex flex-col gap-3">
@@ -36,8 +48,9 @@ export default function Home() {
           )}
           {/* On phones the profile card above already shows the name. */}
           <h1 className="sr-only lg:hidden">{profile.name}</h1>
-          <div className="hidden lg:block">
+          <div className="hidden lg:flex lg:flex-col lg:gap-1">
             <PageTitle>{profile.name}</PageTitle>
+            <PublishedAs />
           </div>
           {profile.bio.map((paragraph, i) => (
             <p key={i} className="m-0 max-w-[760px] text-[17px] leading-relaxed text-muted">
@@ -65,6 +78,11 @@ export default function Home() {
                 <PublicationItem key={`${pub.title}|${i}`} pub={pub} />
               ))}
             </div>
+            {underReview > 0 && (
+              <p className="m-0 pt-3">
+                <TextLink href="/research#under-review">{underReviewLine} →</TextLink>
+              </p>
+            )}
           </section>
         )}
 

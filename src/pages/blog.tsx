@@ -27,6 +27,9 @@ export default function BlogPage({ initialPosts }: { initialPosts?: PostWithTags
     );
   }, [posts, query, category]);
 
+  // Only the categories that have posts; with fewer than two of them a filter has nothing to choose.
+  const usedCategories = CATEGORIES.filter((c) => posts.some((p) => p.category === c.slug));
+
   // Grouped by year, newest year first; within a year the admin-panel order is kept.
   const byYear = useMemo(() => {
     const groups = new Map<number, typeof filtered>();
@@ -75,11 +78,13 @@ export default function BlogPage({ initialPosts }: { initialPosts?: PostWithTags
               />
             </div>
           </div>
-          <div className="flex flex-col gap-0.5" role="group" aria-label={t('blog.categories')}>
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">{t('blog.categories')}</p>
-            {filterButton('all', t('blog.allPosts'))}
-            {CATEGORIES.map((c) => filterButton(c.slug, t.value(c.label), c.dot))}
-          </div>
+          {usedCategories.length > 1 && (
+            <div className="flex flex-col gap-0.5" role="group" aria-label={t('blog.categories')}>
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">{t('blog.categories')}</p>
+              {filterButton('all', t('blog.allPosts'))}
+              {usedCategories.map((c) => filterButton(c.slug, t.value(c.label), c.dot))}
+            </div>
+          )}
         </aside>
 
         <div className="flex min-w-0 flex-col gap-6">

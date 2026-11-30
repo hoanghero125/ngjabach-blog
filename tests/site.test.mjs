@@ -5,6 +5,8 @@ import { privateTerms, repoRoot } from './private-terms.mjs';
 // v3: plain honors (selected / listed / more), VLSP as research, CV layout, frame and cursor, server-rendered blog.
 // Presentation round: thesis-first bio, status as the call to action, papers under review counted on Home,
 // the publication name shown, results in the project briefs, blog categories only when used.
+// v4 (2026-12): stage marks on honors, News in place of Projects, Research as a document page with its systems,
+// gold and neutrals only, gilt heading rule, bookplate portraits, a print stylesheet for the CV.
 const BASE = 'http://localhost:3100';
 let fail = 0, n = 0;
 const check = (name, ok, extra = '') => { n++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${ok ? '' : '  <-- ' + extra}`); if (!ok) fail++; };
@@ -52,7 +54,7 @@ check('public: lab e-mail is the public address', r.data.profile.email === 'bach
 check('public: "[placeholder: month] 2026" -> "2026"', r.data.news.some((x) => x.date === '2026' && /VNPT/.test(x.text)), '');
 check('public: MalEvo hidden until its brief is filled', !r.data.ongoingWork.some((w) => w.name === 'MalEvo') && r.data.ongoingWork.some((w) => w.name === 'MalFast'), JSON.stringify(r.data.ongoingWork));
 
-for (const p of ['/', '/cv', '/research', '/projects', '/blog', '/404-nope']) {
+for (const p of ['/', '/cv', '/research', '/news', '/blog', '/404-nope']) {
   const html = await page(p);
   check(`${p} HTML has no [placeholder`, !/\[placeholder/i.test(html), html.match(/.{40}\[placeholder.{40}/i)?.[0]);
 }
@@ -107,10 +109,16 @@ const honors = cv.slice(cv.indexOf('id="awards"'), cv.indexOf('id="service"'));
 check('/cv: honors are plain (no cards, no tiers)', !/award-card|tier-(gold|diamond|silver)/.test(cv), '');
 check('/cv: every award shows: no toggle, nothing hidden', />Selected</.test(honors) && !/Show \d+ more|aria-controls="honors-all"/.test(honors) && !/<li hidden/.test(honors), '');
 check('/cv: every award is on the page (30)', awards.length === 30 && awards.every((a) => honors.includes(a.title.replace(/&/g, '&amp;'))), awards.filter((a) => !honors.includes(a.title.replace(/&/g, '&amp;'))).map((a) => a.title).join(' | '));
-check('/cv: selected awards keep their brief, the full list does not', /Selected from more than 1,600 teams/.test(honors) && !/World Mind Innovation League/.test(honors), '');
+check('/cv: selected awards keep their brief, the full list does not', /Selected from (<!-- -->)?<strong[^>]*>more than 1,600 teams<\/strong>/.test(honors) && !/World Mind Innovation League/.test(honors), '');
+check('/cv: the figure that makes an award count is bold, no stars left', /<strong[^>]*>13th of 74 teams<\/strong>/.test(honors) && !/\*\*/.test(honors), '');
+check('/cv: stage marks, filled for national, outlined for regional or city, with a legend', (honors.match(/stage-mark full"/g) || []).length === 6 && (honors.match(/stage-mark hollow"/g) || []).length === 8 && /National level/.test(honors) && /Regional or city level/.test(honors), `${(honors.match(/stage-mark full"/g) || []).length} full, ${(honors.match(/stage-mark hollow"/g) || []).length} hollow`);
+check('/cv: open contests get no mark', (() => { const i = honors.indexOf('Online International Math Challenge'); return i > 0 && !/stage-mark/.test(honors.slice(honors.lastIndexOf('<li', i), i)); })(), '');
+check('/cv: marks have words for screen readers', /class="sr-only">National level(<!-- -->)?: </.test(honors), '');
 check('/cv: no inflated VOI count', !/5,812/.test(cv), '');
 const projSec = cv.slice(cv.indexOf('id="projects"'), cv.indexOf('id="awards"'));
 check('/cv: research projects lead with VLSP and skip HERMES (it is publication [1])', /VLSP 2026 Machine Translation/.test(projSec) && /VLSP 2026 Spatial Reasoning QA/.test(projSec) && !/>HERMES</.test(projSec) && projSec.indexOf('VLSP 2026') < projSec.indexOf('MalFast'), '');
+check('/cv: competition entries follow the research projects; tools are not CV items', projSec.indexOf('BTS Digital Twin') > projSec.indexOf('LLMs for Recommendation') && /BAIEdu/.test(projSec) && !/Personal Website/.test(projSec), '');
+check('/cv: papers under review apart from the numbered list', /\[(<!-- -->)?1(<!-- -->)?\]/.test(cv) && !/\[(<!-- -->)?2(<!-- -->)?\]/.test(cv) && /id="cv-under-review"/.test(cv), '');
 check('/cv: HERMES brief gives the result', /85\.9 AUROC, against 83\.5/.test(cv), '');
 check('/cv: one withheld note instead of one per paper', (cv.match(/listed without title or venue/g) || []).length === 1 && !/Title and details withheld/.test(cv), '');
 check('/cv: no motes', !/class="motes/.test(cv), '');
@@ -129,14 +137,20 @@ check('/cv: service and courses full width, in two flowing columns', /gap-x-12 l
 check('/cv: wider page (1280 px)', /max-w-\[1280px\]/.test(cv), '');
 check('/cv: research roles say what Bach does', /including MalFast/.test(cv) && /HERMES, a first-author paper accepted at CITA 2026/.test(cv), '');
 check('gold strips on public pages', /class="gold-strip gold-strip-left"/.test(cv) && /class="gold-strip gold-strip-right"/.test(cv), '');
-check('/cv two columns + sections', /lg:grid-cols-2/.test(cv) && /Selected research projects/.test(cv) && /Courses/.test(cv) && /Leadership &amp; service/.test(cv), '');
+check('/cv two columns + sections', /lg:grid-cols-2/.test(cv) && /id="projects-h"[^>]*>Projects</.test(cv) && /Courses/.test(cv) && /Leadership &amp; service/.test(cv), '');
+check('/cv: service ongoing first, then newest first', (() => { const s = cv.slice(cv.indexOf('id="service"'), cv.indexOf('id="courses"')); const a = s.indexOf('Member'), b = s.indexOf('Jul 2026'), c = s.indexOf('Sep–Dec 2025'), d = s.indexOf('>2022<'); return a > 0 && a < b && b < c && c < d; })(), '');
+check('/cv: bookplate portrait, gilt heading rule, outline CV button only when a PDF is set', /class="bookplate/.test(cv) && /class="gilt-rule"/.test(cv) && !/shadow-glow/.test(cv), '');
+check('/cv: one date style (no semibold dates)', !/font-semibold tabular-nums text-muted">(Nov|Aug|20)/.test(cv), '');
 check('/cv scholarships: one line per school year, the year only in the date column', (cv.match(/>Sao Chi Linh Scholarship</g) || []).length === 3 && />Vallet Scholarship</.test(cv) && !/Scholarship, school year/.test(cv), (cv.match(/>Sao Chi Linh Scholarship</g) || []).length);
 check('/cv: the publication name under the heading', /Published as (<!-- -->)?<span class="font-semibold text-ink">Gia-Bach Nguyen<\/span>/.test(cv), '');
 check('/cv never says "Third Place"', !/Third Place/i.test(cv), '');
 const home = await page('/');
 check('home: Recent updates heading', /Recent updates/.test(home), '');
 check('home: no Fresh from the shelves', !/Fresh from the shelves/.test(home), '');
-check('home: 5 updates shown + Show all (15)', /Show all \(15\)/.test(home), '');
+check('home: 5 updates shown, then a link to News', (home.match(/grid-cols-\[76px_minmax\(0,1fr\)\] gap-4 py-2/g) || []).length === 5 && /href="\/news"[^>]*>All news \((<!-- -->)?15(<!-- -->)?\)/.test(home) && !/aria-expanded/.test(home.slice(home.indexOf('id="news-h"'))), '');
+check('home: linked updates without underlines, with an arrow', !/underline decoration-line/.test(home) && /hover:text-accent-ink"[^>]*>First Prize in the Machine Translation[^<]*<span aria-hidden="true" class="text-faint"> →/.test(home), '');
+check('home: status line above the card on phones, in the hero on wide screens', /inline-flex lg:hidden[^>]*>[\s\S]{0,400}Looking for PhD positions/.test(home) && /hidden lg:inline-flex[^>]*>[\s\S]{0,400}Looking for PhD positions/.test(home), '');
+check('home: quiet outline View CV button', /border border-accent\/70[^>]*>View CV/.test(home) && !/bg-accent px-5 text-\[15px\] font-bold text-on-accent/.test(home), '');
 check('home: no highlight tiles', !/award-card|Highlights/.test(home), '');
 check('home: selected publications before recent updates', home.indexOf('id="pub-h"') > 0 && home.indexOf('id="pub-h"') < home.indexOf('id="news-h"'), '');
 check('home: VLSP update links to the CV research projects', /href="\/cv#projects"/.test(home), '');
@@ -145,22 +159,34 @@ check('home: papers under review counted under the publications', /href="\/resea
 check('home: publication name under the name, and in the title', /Published as (<!-- -->)?<span class="font-semibold text-ink">Gia-Bach Nguyen<\/span>/.test(home) && /<title[^>]*>Nguyễn Gia Bách \(Gia-Bach Nguyen\)<\/title>/.test(home), home.match(/<title[^>]*>[^<]*<\/title>/)?.[0]);
 const research = await page('/research');
 check('/research: the under-review list has its anchor', /id="under-review"/.test(research), '');
-check('/research: sidebar shows the publication name', /Published as/.test(research), '');
+const researchBody = research.slice(0, research.indexOf('</main>'));
+const systemsSec = researchBody.slice(researchBody.indexOf('id="systems"'));
+check('/research: a document page (no sidebar), with its systems and shared tasks', !/aria-label="Profile"/.test(researchBody) && /id="systems"/.test(researchBody) && /VLSP 2026 Machine Translation/.test(systemsSec) && /BK_DRiLL/.test(systemsSec) && !/BTS Digital Twin/.test(researchBody), '');
+check('/research: MalFast once (systems), not again under ongoing work', (research.match(/>MalFast</g) || []).length === 1, (research.match(/>MalFast</g) || []).length);
+check('nav: News instead of Projects', /href="\/news"[^>]*>News</.test(home) && !/href="\/projects"/.test(home), '');
+check('status labels are text in gold or grey, no coloured pills', !/pill-review|pill-done/.test(research + cv), '');
 check('nav has no Blog link', !/href="\/blog"[^>]*>Blog</.test(home), '');
 check('mascot in nav', /\/img\/roland\/roland-256\.png/.test(home), '');
 check('favicon links', /apple-touch-icon/.test(home) && /icon-192\.png/.test(home), '');
 r = await req('GET', '/blog');
 check('/blog still served', r.status === 200, r.status);
 check('/blog: no category filter while no post has a category', !/aria-label="Categories"/.test(r.text) && !/Paper explainers/.test(r.text), '');
-const projects = await page('/projects');
-check('projects: Competitions filter + status pills', /Competitions/.test(projects) && /Accepted/.test(projects) && /Second Prize, SCIC Q1 2026/.test(projects) && /VLSP 2026 Machine Translation/.test(projects) && /VLSP 2026 Spatial Reasoning QA/.test(projects), '');
-check('projects: no trophy icon on highlights', !/lucide-award/.test(projects), '');
+r = await req('GET', '/projects', { headers: {} });
+check('/projects redirects to the Research systems', [307, 308].includes(r.status) || /id="systems"/.test(r.text), r.status);
+const rr = await fetch(BASE + '/projects', { redirect: 'manual' });
+check('/projects -> /research#systems (temporary)', rr.status === 307 && /\/research#systems$/.test(rr.headers.get('location') || ''), `${rr.status} ${rr.headers.get('location')}`);
+const rv = await fetch(BASE + '/vi/projects', { redirect: 'manual' });
+check('/vi/projects keeps the language', /\/vi\/research#systems$/.test(rv.headers.get('location') || ''), rv.headers.get('location'));
+const newsPage = await page('/news');
+check('/news lists every update, grouped by year', /<h1[^>]*>News</.test(newsPage) && /id="y-2026"/.test(newsPage) && /id="y-2025"/.test(newsPage) && (newsPage.match(/border-b border-dashed border-line py-2.5 text-\[15px\]/g) || []).length === 15, (newsPage.match(/border-b border-dashed border-line py-2.5 text-\[15px\]/g) || []).length);
+check('research systems keep their status and links', /In progress/.test(research) && /VLSP 2026 Machine Translation/.test(research) && /VLSP 2026 Spatial Reasoning QA/.test(research), '');
+check('footer: source link and end mark', /class="footer-mark"/.test(home) && /github\.com\/hoanghero125\/ngjabach-blog/.test(home), '');
 
 // ---------- Papers under review must not be findable (Bach, 2026-11-29) ----------
 const SECRET = privateTerms();
 if (!SECRET) console.log('SKIP leak checks: tests/private-terms.txt is missing (see private-terms.example.txt)');
 const clean = (t) => !SECRET || !SECRET.test(t);
-for (const p of ['/', '/cv', '/research', '/projects', '/blog', '/api/site']) {
+for (const p of ['/', '/cv', '/research', '/news', '/blog', '/api/site']) {
   const t = (await req('GET', p)).text;
   check(`${p} has no under-review paper names or student number`, clean(t), SECRET && t.match(SECRET)?.[0]);
 }
@@ -193,7 +219,7 @@ r = await req('PUT', '/api/site', { cookie, headers: H, body: { section: 'news',
 check('news restored', r.status === 200, r.status);
 
 // ---------- English and Vietnamese ----------
-for (const p of ['/vi', '/vi/cv', '/vi/research', '/vi/projects', '/vi/blog']) {
+for (const p of ['/vi', '/vi/cv', '/vi/research', '/vi/news', '/vi/blog']) {
   const r2 = await req('GET', p);
   check(`${p} 200, lang=vi, clean`, r2.status === 200 && /<html lang="vi"/.test(r2.text) && !/\[placeholder/i.test(r2.text) && clean(r2.text), `${r2.status} ${r2.text.match(/<html[^>]*>/)?.[0]}`);
 }
@@ -212,7 +238,7 @@ check('/api/site?lang=vi returns Vietnamese, no twins', viApi.cv === undefined &
 const enApi = (await req('GET', '/api/site')).data;
 check('/api/site default is English, no twins', enApi.education[0].title === 'B.Sc. in Computer Science' && !JSON.stringify(enApi).includes('Vi"'), '');
 const viHome = await page('/vi');
-check('/vi home: Vietnamese UI + status', /Cập nhật gần đây/.test(viHome) && !/Thành tích nổi bật/.test(viHome) && /Xem tất cả \(15\)/.test(viHome), '');
+check('/vi home: Vietnamese UI + status', /Cập nhật gần đây/.test(viHome) && !/Thành tích nổi bật/.test(viHome) && /Tất cả tin tức \((<!-- -->)?15(<!-- -->)?\)/.test(viHome) && /href="\/vi\/news"[^>]*>Tin tức</.test(viHome), '');
 check('/vi home: status, papers under review and publication name in Vietnamese', /Đang tìm vị trí nghiên cứu sinh tiến sĩ<\/p>/.test(viHome) && /Thêm ba bài báo đang phản biện/.test(viHome) && /Tên trên các bài báo: (<!-- -->)?<span class="font-semibold text-ink">Gia-Bach Nguyen/.test(viHome), '');
 check('/vi 404 in Vietnamese', /Trang này không có trong thư viện/.test(await (await fetch(BASE + '/vi/khong-co')).text()), '');
 // The Vietnamese twin is validated like its English field.

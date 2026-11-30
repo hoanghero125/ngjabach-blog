@@ -63,7 +63,12 @@ function cleanField(field: Field, value: unknown): unknown {
 function cleanObject(fields: Field[], value: unknown): Record<string, unknown> {
   const obj = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>;
   const out: Record<string, unknown> = { ...obj };
-  for (const f of fields) out[f.key] = cleanField(f, obj[f.key]);
+  // A field the entry does not have (an optional one added later, e.g. a news photo) stays absent:
+  // undefined cannot be passed to a page.
+  for (const f of fields) {
+    const value = cleanField(f, obj[f.key]);
+    if (value !== undefined) out[f.key] = value;
+  }
   return out;
 }
 

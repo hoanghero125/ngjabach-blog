@@ -50,6 +50,11 @@ const nextConfig: NextConfig = {
     ],
   },
   transpilePackages: ['@uiw/react-markdown-preview', '@uiw/react-md-editor'],
+  // Projects became News (2026-12): its research systems are on the Research page now.
+  // With i18n on, the source also matches /vi/projects and the locale is kept.
+  async redirects() {
+    return [{ source: '/projects', destination: '/research#systems', permanent: false }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

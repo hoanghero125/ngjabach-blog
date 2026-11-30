@@ -200,8 +200,10 @@ export default function BlogPost({ post = null, prev = null, next = null }: Prop
             </div>
 
             <aside aria-label={t('post.aboutAuthor')} className="mt-10 flex items-center gap-4 rounded-[20px] border border-line bg-surface p-4">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={profile.photo} alt="" className="h-16 w-16 rounded-[18px] border-2 border-accent object-cover" />
+              <span className="bookplate shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={profile.photo} alt="" className="h-[60px] w-[60px] object-cover" />
+              </span>
               <div className="min-w-0">
                 <p className="m-0 font-bold">{profile.name}</p>
                 <p className="m-0 mt-0.5 text-sm text-muted">

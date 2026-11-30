@@ -36,7 +36,10 @@ check('post is server-rendered (title, body, description in HTML)', post.status 
 const blog = await get('/blog');
 check('/blog lists the post in its HTML', /HERMES: When Clinical Notes/.test(blog.text), '');
 check('/post/unknown is a 404', (await get('/post/no-such-post-anywhere')).status === 404, '');
-for (const p of ['/', '/cv', '/research', '/projects', '/blog', '/vi', '/vi/cv']) {
+check('v4: News in the nav, stage marks and figures on the CV, research systems', /href="\/news"/.test(home.text) && /stage-mark full/.test(cv.text) && /<strong[^>]*>13th of 74 teams/.test(cv.text) && /id="systems"/.test((await get('/research')).text), '');
+const projRedirect = await fetch(BASE + '/projects', { redirect: 'manual' });
+check('v4: /projects redirects to /research#systems', projRedirect.status === 307 && /\/research#systems$/.test(projRedirect.headers.get('location') || ''), projRedirect.status);
+for (const p of ['/', '/cv', '/research', '/news', '/blog', '/vi', '/vi/cv']) {
   const r = await get(p);
   check(`${p}: 200, no placeholders or paper names`, r.status === 200 && !/\[placeholder/i.test(r.text) && clean(r.text), r.status);
 }

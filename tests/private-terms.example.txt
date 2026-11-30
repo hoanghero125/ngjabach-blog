@@ -1,0 +1,5 @@
+# Copy to tests/private-terms.txt (gitignored) and list the real terms, one per line:
+# titles and code names of papers under review, venues they were sent to, personal identifiers.
+# The tests fail if any of them appears in a page, the API or the browser bundle.
+Example Paper Code Name
+Example Venue Name

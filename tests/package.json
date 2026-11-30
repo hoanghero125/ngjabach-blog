@@ -1,0 +1,11 @@
+{
+  "name": "ngjabach-blog-tests",
+  "private": true,
+  "description": "End-to-end checks for ngjabach.blog against a local build and a throwaway MongoDB. See README.md.",
+  "scripts": {
+    "db": "node start-db.mjs"
+  },
+  "devDependencies": {
+    "mongodb-memory-server": "^10.4.3"
+  }
+}

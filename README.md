@@ -107,7 +107,7 @@ npm start        # serve the production build
 
 1. `git switch main && git pull`
 2. `git switch -c feature/short-description`
-3. Make the change, then check it with `npm run dev` and `npm run build`.
+3. Make the change, then check it with `npm run dev` and `npm run build`. For anything beyond a small fix, run the end-to-end tests too (`tests/README.md`: a local build against a throwaway database).
 4. Commit, then `git push -u origin feature/short-description`.
 5. Open a pull request into `main` and check the Vercel preview link that the bot posts.
 6. Merge. Production deploys automatically.
